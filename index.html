@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto calculations step by step</title>
+<meta name="claude:search" content="A click-through visual walkthrough of the calculations in a cryptography course, chapters 2 to 4. Pick a calculation, then press Next to see it worked one step at a time with highlighted tables, letter tiles, cipher squares and bit strings. Covers GCD, Extended Euclidean inverses, shift, multiplicative, affine, autokey, Vigenere, Playfair, Hill, rail fence, columnar transposition, S-box lookups and one round of DES.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#f2f2f2,#1c1c1c);--red:#e4002b;--redsoft:light-dark(#fde3e8,#3d0812);--done:light-dark(#111,#f2f2f2);--doneink:light-dark(#fff,#111)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+header{border-top:10px solid var(--red);padding-top:22px;padding-bottom:6px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;font-stretch:112%}
+header p{margin:0;color:var(--mut);max-width:62ch}
+nav{display:grid;gap:10px;padding-top:16px;padding-bottom:16px;border-bottom:2px solid var(--ink)}
+nav div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+nav b{font-size:13px;width:52px;font-weight:700}
+nav button{font:inherit;font-size:14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;min-height:40px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav button:focus-visible,.ctl button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{max-width:1240px;padding-top:20px;padding-bottom:40px}
+#title{font-size:clamp(22px,3.2vw,30px);line-height:1.1;margin:0 0 4px;font-weight:800;font-stretch:108%}
+#sub{color:var(--mut);margin:0 0 14px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.ctl button{font:inherit;font-weight:700;font-size:16px;min-height:46px;padding:0 22px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctl #next{background:var(--red);border-color:var(--red);color:#fff}
+.ctl button:disabled{opacity:.35;cursor:default}
+#count{font-weight:800;font-size:22px;font-stretch:112%;margin-left:auto}
+#bar{height:6px;background:var(--soft);margin-bottom:18px}#bar i{display:block;height:100%;background:var(--red);transition:width .2s}
+#tw{display:none;align-items:center;gap:12px;margin:-8px 0 18px}#tw.on{display:flex}
+#tbar{flex:1;height:14px;background:var(--soft);border:2px solid var(--ink);max-width:520px}#tbar i{display:block;height:100%;width:0;background:#0057b8}
+#tlab{font-size:14px;color:var(--mut);white-space:nowrap}
+table.lt th.lab{text-align:left;white-space:nowrap;min-width:110px}table.lt td{min-width:40px;font-size:18px;padding:6px 4px}table.g.lt{border-collapse:separate;border-spacing:6px 26px}
+table.g.lt.mt{border-spacing:4px 16px;margin-top:-12px}table.lt.mt td{padding:3px 4px;font-size:17px;min-width:38px}table.lt.mt th{padding:3px 8px}
+.calc.cl{display:flex;flex-wrap:wrap;gap:6px 18px}.calc.cl span{white-space:nowrap}
+#formula{border:2px solid var(--ink);padding:10px 14px;margin:0 0 16px;font-size:17px;max-width:900px}#formula:empty{display:none}#formula b{font-weight:800}
+.t.bad{border-color:var(--red);color:var(--red);text-decoration:line-through}
+#note{font-size:18px;line-height:1.5;border-left:6px solid var(--red);padding:10px 0 10px 16px;margin:0 0 20px;max-width:70ch;min-height:3.2em}
+#note b{color:var(--red)}
+#stage{overflow-x:auto;padding-bottom:8px;position:relative}
+#arr{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.v{display:inline-block}
+table.g.et{border-collapse:separate;border-spacing:4px 34px;margin-top:-20px}
+table.et td{min-width:62px;font-size:20px;padding:9px 10px}
+table.g .fa{background:light-dark(#dbe8f8,#0d2846);border:2.5px solid #0057b8;font-weight:800}
+table.g .fb{background:var(--redsoft);border:2.5px solid var(--red);font-weight:800}
+.ka{color:#0057b8;font-weight:800}.kb{color:var(--red);font-weight:800}
+:root[data-theme=dark] .ka{color:#6aa8ff}
+.t.fb{border:3px solid var(--red);background:var(--redsoft)}
+table.strip td{min-width:30px;padding:3px 4px;font-size:15px}
+.xr{color:var(--red);font-style:normal}
+th.cap{background:none;border:0;text-align:left;font-weight:600;color:var(--mut)}
+.bx{display:flex;gap:6px;margin-bottom:14px}.bx span{width:44px;height:48px;display:grid;place-items:center;font:800 24px ui-monospace,Menlo,monospace;border:2px solid var(--ink)}
+.bx .br{border-color:var(--red);color:var(--red);background:var(--redsoft)}.bx .bb{border-color:#0057b8;color:#0057b8;background:light-dark(#dbe8f8,#0d2846)}
+table.sb td,table.sb th{min-width:34px;padding:5px 4px;font-size:15px}
+.bs i{font-style:normal;display:inline-block;font-size:18px}.bs i.one{color:var(--red)}
+table.xrule{margin-bottom:14px}table.xrule td,table.xrule th{padding:3px 10px;font-size:15px;min-width:0}
+.perm div.hl{background:var(--redsoft);border-color:var(--red)}.perm div.hl2{background:var(--done);color:var(--doneink)}.perm div.hl2 span{color:inherit}
+table.g th.hl{background:var(--redsoft)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;max-width:900px}
+.legend div{border:2px solid var(--ink);padding:10px 12px}
+.legend b{display:block;font-size:22px;font-stretch:112%}
+.legend span{color:var(--mut)}
+.calc{font-size:18px;background:var(--soft);padding:12px 16px;margin:14px 0 0;display:inline-block;max-width:100%}
+.calc b{color:var(--red)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.t{width:54px;border:1.5px solid var(--line);text-align:center;padding:4px 0}
+.t span{display:block;font-size:12px;color:var(--mut);line-height:1.3}
+.t strong{display:block;font-size:22px;line-height:1.2;text-transform:uppercase}
+.t.cur{border:3px solid var(--red);background:var(--redsoft)}
+.t.ok{background:var(--done);border-color:var(--done);color:var(--doneink)}.t.ok span{color:inherit;opacity:.7}
+.t.sp{width:14px;border:0}
+.rl{font-size:13px;color:var(--mut);margin:12px 0 4px}
+table.g{border-collapse:collapse;font-size:17px}
+table.g td,table.g th{border:1.5px solid var(--line);padding:6px 10px;text-align:center;min-width:42px}
+table.g th{background:var(--soft);font-size:14px}
+table.g .hl{background:var(--redsoft);border:2.5px solid var(--red);font-weight:800}
+table.g .hl2{background:var(--done);color:var(--doneink);font-weight:800}
+table.g .dim{color:var(--mut)}
+table.sq td{width:52px;height:52px;font-size:22px;font-weight:700;text-transform:uppercase;padding:0}
+.eq{font-size:19px;line-height:1.9;font-variant-numeric:tabular-nums}
+.eq div{padding:2px 8px}
+.eq .now{background:var(--redsoft);border-left:5px solid var(--red)}
+.eq .old{color:var(--mut)}
+.bits{font:600 16px/1.5 ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}
+.bits>span:nth-child(odd){font:13px Archivo,sans-serif;color:var(--mut);white-space:nowrap}
+.bits em{font-style:normal;color:var(--red)}
+.bits u{text-decoration:none;background:var(--redsoft);color:var(--red)}
+.perm{display:grid;gap:3px;max-width:560px;font-variant-numeric:tabular-nums}
+.perm div{border:1px solid var(--line);text-align:center;padding:2px 0;font:700 17px ui-monospace,Menlo,monospace}
+.perm div span{display:block;font:11px Archivo,sans-serif;color:var(--mut)}
+.mat{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:20px}
+.mat table{border-left:3px solid var(--ink);border-right:3px solid var(--ink);border-collapse:collapse}
+.mat td{padding:4px 12px;text-align:center}
+.mat .hl{color:var(--red);font-weight:800}
+.rail td{width:34px;height:38px;font-size:19px;padding:0}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:14px;padding-bottom:30px}
+@media(prefers-reduced-motion:reduce){#bar i{transition:none}}
+</style></head><body>
+<header class="band"><h1>Cryptography step</h1>
+<p>Pick a calculation, then press Next (or the right arrow key), or Play to let it run (a blue bar fills up before each new step). Arrows show where each number moves. Red marks what changes in each step. Black tiles are already done. The first two letters of every cipher are split into small steps A, B, C.</p></header>
+<nav class="band" id="nav"></nav>
+<main class="band">
+<h2 id="title"></h2><p id="sub"></p>
+<div class="ctl"><button id="prev">Back</button><button id="next">Next step</button><button id="play">Play</button><button id="reset">Start over</button><span id="count"></span></div>
+<div id="bar"><i></i></div>
+<div id="tw"><div id="tbar"><i></i></div><span id="tlab"></span></div>
+<div id="formula"></div>
+<p id="note"></p>
+<div id="stage"></div>
+</main>
+<footer class="band">Examples come from the CCS6314 lecture slides and Tutorials 2 to 4. Every answer was checked by computer, and the DES round is computed by a DES implementation that passes the standard test vector.</footer>
+<script>
+{
+const A='abcdefghijklmnopqrstuvwxyz';
+const md=(a,n)=>((a%n)+n)%n;
+const L=c=>A.indexOf(c.toLowerCase());
+const U=n=>A[n].toUpperCase();
+const inv=(a,n)=>{for(let x=1;x<n;x++)if(md(a*x,n)===1)return x;return null};
+const clean=s=>s.toLowerCase().replace(/[^a-z]/g,'');
+
+/* ---------- helpers ---------- */
+const modx=(x,n=26)=>{if(x>=0&&x<n)return `${x} is already between 0 and ${n-1}, so ${x} mod ${n} = <b>${x}</b>`;
+  if(x>=n){const q=Math.floor(x/n);return `How many ${n}s fit inside ${x}? ${x} ÷ ${n} = ${(x/n).toFixed(2)}… → whole part = <b>${q}</b> (check: ${n} × ${q} = ${q*n} ✓ fits, ${n} × ${q+1} = ${(q+1)*n} ✗ too big).<br>Leftover = ${x} − ${n} × ${q} = ${x} − ${q*n} = <b>${x-q*n}</b>`}
+  let y=x;const ch=[];while(y<0){ch.push(`${y} + ${n} = ${y+n}`);y+=n}return `${x} is negative, so keep adding ${n} until it is between 0 and ${n-1}: ${ch.join(', ')} → <b>${y}</b>`};
+function modVis(x,n=26){
+  if(x>=0&&x<n)return '';
+  if(x>=n){const q=Math.floor(x/n);let h=`<div class="rl">Count up in ${n}s until the next one would be bigger than ${x}</div><div class="tiles">`;
+    for(let j=1;j<=q+1;j++)h+=`<div class="t ${j<=q?'ok':'bad'}" style="width:76px"><span>${n} × ${j}</span><strong>${j*n}</strong></div>`;
+    return h+`<div class="t sp"></div><div class="t fb" style="width:96px"><span>leftover</span><strong>${x-q*n}</strong></div></div><div class="rl">${q} fits (black). ${q+1} is too big (crossed out). So we take away ${n} × ${q} = ${q*n}, and ${x} − ${q*n} = ${x-q*n} is the leftover.</div>`}
+  let h=`<div class="rl">Add ${n} until the number is 0 or more</div><div class="tiles">`,y=x;
+  while(y<0){h+=`<div class="t bad" style="width:76px"><span>negative</span><strong>${y}</strong></div>`;y+=n}
+  return h+`<div class="t fb" style="width:76px"><span>answer</span><strong>${y}</strong></div></div>`}
+const b2d=b=>b.split('').map((c,i)=>`${c}×${2**(b.length-1-i)}`).join(' + ')+' = <b>'+parseInt(b,2)+'</b>';
+const d2b=(v,n)=>{const bs=v.toString(2).padStart(n,'0'),parts=bs.split('').map((c,i)=>c==='1'?2**(n-1-i):0).filter(x=>x);return `${v} = ${parts.length?parts.join(' + '):'0'} → <b>${bs}</b>`};
+function strip(hin,hout){let a='',b='';for(let i=0;i<26;i++){const c=i===hin?'hl':i===hout?'hl2':'';a+=`<td class="${c}">${A[i]}</td>`;b+=`<td class="${c}">${i}</td>`}
+  return `<div class="rl">Letter ↔ number strip (a = 0 … z = 25)</div><table class="g strip"><tr>${a}</tr><tr>${b}</tr></table>`}
+
+/* ---------- letter-by-letter ciphers ---------- */
+function letters(o){
+  const p=clean(o.text),n=p.length,res=p.split('').map((c,i)=>o.f(L(c),i));
+  const out=res.map(r=>md(r.st[r.st.length-1].v,26));
+  const tiles=(cur,ph)=>{
+    let h=`<div class="rl">${o.inLabel}</div><div class="tiles">`;
+    for(let i=0;i<n;i++)h+=`<div class="t ${i===cur?'cur':i<cur?'ok':''}"><span>${L(p[i])}</span><strong id="pi${i}">${p[i]}</strong></div>`;
+    h+='</div>';
+    if(o.keys){h+=`<div class="rl">${o.keyRow}</div><div class="tiles">`;
+      for(let i=0;i<n;i++){const on=i===cur&&ph>=1,src=o.keySrc&&on&&i>0?` data-src="pi${i-1}" data-nofly`:'';
+        h+=`<div class="t ${on?'cur':''}"><span>${o.keyLabel(i)}</span><strong id="ki${i}"${src}>${o.keys[i]}</strong></div>`}
+      h+='</div>'}
+    h+=`<div class="rl">${o.outLabel}</div><div class="tiles">`;
+    for(let i=0;i<n;i++){const now=i===cur&&ph===2,d=i<cur||now;
+      h+=`<div class="t ${now?'fb':d?'ok':''}"><span>${d?out[i]:'&nbsp;'}</span><strong${now?` data-src="pi${i}"`:''}>${d?U(out[i]):'&nbsp;'}</strong></div>`}
+    return h+'</div>'};
+  const calc=(r,arith)=>'<div class="calc"><b>Formula:</b> '+r.fs+'<br>'+r.st.map(s=>arith?`${s.e} = <b>${s.v}</b>`:`${s.e} = ${s.v}<br>${s.v} mod 26: ${modx(s.v)}`).join(arith?'<br>':'<br><br>')+'</div>';
+  const s=[{h:tiles(-1,0)+(o.pre||'')+strip(),n:o.intro}];
+  for(let i=0;i<n;i++){const r=res[i],x=L(p[i]),y=out[i];
+    if(i<2){
+      s.push({h:tiles(i,0)+strip(x),n:`<b>Letter ${i+1}: ${p[i]}.</b> Step A: turn the letter into a number. Find ${p[i]} on the strip below: it is <b>${x}</b>.`});
+      s.push({h:tiles(i,1)+calc(r,true)+strip(x),n:`Step B: put the number into the formula and do the maths. ${r.why}`});
+      r.st.forEach((st,j)=>{if(st.v<0||st.v>=26)s.push({h:tiles(i,1)+modVis(st.v)+`<div class="calc"><b>mod formula:</b> x mod 26 = x − 26 × (how many whole 26s fit in x)<br>${modx(st.v)}</div>`,n:`Step B${r.st.length>1?j+1:''}, mod 26 in detail: ${st.v<0?`${st.v} is negative, and letters only go from 0 to 25, so we add 26 until we land in that range.`:`${st.v} is too big (letters only go up to 25), so we remove as many whole 26s as we can and keep the leftover.`}`});
+        else if(r.st.length>1)s.push({h:tiles(i,1)+`<div class="calc">${modx(st.v)}</div>`,n:`Part ${j+1} is already between 0 and 25, so mod 26 changes nothing.`})});
+      s.push({h:tiles(i,2)+`<div class="calc">Answer of the maths = <b>${y}</b></div>`+strip(x,y),n:`Step C: turn the answer back into a letter. Number <b>${y}</b> on the strip is <b>${U(y)}</b>, so ${p[i]} becomes ${U(y)}.${i===1?' Every other letter works exactly the same way, A → B → C.':''}`});
+    }else s.push({h:tiles(i,2)+calc(r)+strip(x,y),n:`<b>Letter ${i+1}: ${p[i]} = ${x}.</b> ${r.why} Answer ${y} = <b>${U(y)}</b>.`});
+  }
+  s.push({h:tiles(n,2),n:`Done. ${o.outLabel}: <b>${out.map(U).join('')}</b>.${o.after?' '+o.after:''}`});
+  return s;
+}
+
+/* ---------- lecture-style tables: shift, multiplicative, affine ---------- */
+const p2=x=>String(x).padStart(2,'0');
+const modS=x=>{if(x>=0&&x<26)return `${x}`;if(x>=26){const q=Math.floor(x/26);return `${x} − ${q>1?q+'×':''}26 = ${x-q*26}`}const q=Math.ceil(-x/26);return `${x} + ${q>1?q+'×':''}26 = ${x+q*26}`};
+const RW={
+  val:lab=>({lab,f:(V,i)=>L(V[0][i]),note:'Letter → number (a = 0 … z = 25).',strip:1}),
+  key:(lab,k,note)=>({lab,key:1,f:()=>k,note:note||`Key k = ${k} (given in the question) goes in every column.`}),
+  add:(lab,a,b)=>({lab,f:(V,i)=>V[a][i]+V[b][i],c:(V,i)=>`${V[a][i]} + ${V[b][i]} = ${V[a][i]+V[b][i]}`,note:'Add the two numbers above.'}),
+  sub:(lab,a,b)=>({lab,f:(V,i)=>V[a][i]-V[b][i],c:(V,i)=>`${V[a][i]} − ${V[b][i]} = ${V[a][i]-V[b][i]}`,note:'Subtract the key from the number.'}),
+  mul:(lab,a,b)=>({lab,f:(V,i)=>V[a][i]*V[b][i],c:(V,i)=>`${V[a][i]} × ${V[b][i]} = ${V[a][i]*V[b][i]}`,note:'Multiply the two numbers above.'}),
+  addc:(lab,a,k,note)=>({lab,f:(V,i)=>V[a][i]+k,c:(V,i)=>`${V[a][i]} + ${k} = ${V[a][i]+k}`,note:note||`Add ${k}.`}),
+  subc:(lab,a,k,note)=>({lab,f:(V,i)=>V[a][i]-k,c:(V,i)=>`${V[a][i]} − ${k} = ${V[a][i]-k}`,note:note||`Subtract ${k}.`}),
+  mulc:(lab,a,k,note)=>({lab,f:(V,i)=>V[a][i]*k,c:(V,i)=>`${V[a][i]} × ${k} = ${V[a][i]*k}`,note:note||`Multiply by ${k}.`}),
+  mod:(lab,a)=>({lab,mod:a,f:(V,i)=>md(V[a][i],26),c:(V,i)=>modS(V[a][i]),note:'mod 26: bring every number into 0 to 25. Too big → take away 26s. Negative → add 26.'}),
+  let:(lab,a,up)=>({lab,letter:1,up,f:(V,i)=>V[a][i],note:'Number → letter.',strip:1})};
+function monoTable(o){
+  const t=clean(o.text),n=t.length,V=[t.split('')];
+  o.rows.forEach(r=>V.push(t.split('').map((_,i)=>r.f(V,i))));
+  const rows=[{lab:o.inLab},...o.rows],last=rows.length-1;
+  const show=(r,v)=>rows[r].letter?(rows[r].up?U(v):A[v]):r===0?(o.inUp?v.toUpperCase():v):p2(v);
+  const T=(upto,hl)=>{let h='<div class="scroll"><table class="g lt mt">';
+    rows.forEach((row,r)=>{h+=`<tr><th class="lab ${r===hl?'hl':''}">${row.lab}</th>`;
+      for(let i=0;i<n;i++){const on=r<=upto,arr=r===hl&&r>0&&!row.key?` data-src="m${r-1}_${i}" data-nofly data-straight data-d="${i}"`:'';
+        h+=`<td class="${r===hl?'hl':''}"><span id="m${r}_${i}"${arr}>${on?show(r,V[r][i]):''}</span></td>`}
+      h+='</tr>'});return h+'</table></div>'};
+  const s=[{h:T(0,0),n:`${o.title} Write the ${o.inLab.toLowerCase()} letters in the top row.`}];
+  rows.forEach((row,r)=>{if(!r)return;
+    let ex='';
+    if(row.c){const items=t.split('').map((_,i)=>row.c(V,i));ex=`<div class="calc cl">${items.map((x,i)=>`<span><b>${show(0,V[0][i])}</b> ${x}</span>`).join('')}</div>`}
+    if(row.mod){const j=V[row.mod].findIndex(x=>x<0||x>=26);if(j>=0)ex+=modVis(V[row.mod][j])}
+    s.push({h:T(r,r)+ex+(row.strip?strip():''),n:row.note});
+  });
+  const ans=V[last].map((v,i)=>show(last,v)).join('');
+  s.push({h:T(last,-1),n:`${o.outLab}: <b>${ans}</b>`});
+  return s;
+}
+function invStep(a){
+  const R=[];let r1=26,r2=a,t1=0,t2=1;
+  while(r2){const q=Math.floor(r1/r2),r=r1-q*r2,t=t1-q*t2;R.push({q,r1,r2,r,t1,t2,t});[r1,r2,t1,t2]=[r2,r,t2,t]}
+  const iv=md(t1,26);
+  return{h:TB(['q','r1','r2','r','t1','t2','t'],[...R.map(o=>({v:{...o},all:'dim'})),{v:{r1,r2:0,t1,t2:'…'},c:{r1:'hl2',t1:'hl2'}}])+`<div class="calc">${a}⁻¹ = t1 = ${t1}${t1<0?` + 26 = <b>${iv}</b>`:` = <b>${iv}</b>`} &nbsp; check: ${a} × ${iv} = ${a*iv} = ${Math.floor(a*iv/26)}×26 + 1 ✓</div>`,
+    n:`Step 1: decryption needs the inverse of ${a}. Extended Euclid table (same method as the Ch 2 lessons): <b>${a}⁻¹ = ${iv}</b>.`,iv};
+}
+const affE=(text,k1,k2,title)=>monoTable({text,title,inLab:'Plaintext',rows:[RW.val('P'),RW.mulc(`P × ${k1}`,1,k1,`Multiply by k1 = ${k1} (given).`),RW.mod('T = mod 26',2),RW.addc(`T + ${k2}`,3,k2,`Add k2 = ${k2} (given).`),RW.mod('C = mod 26',4),RW.let('Ciphertext',5,1)],outLab:'Ciphertext'});
+const affD=(text,k1,k2,title)=>{const v=invStep(k1);return[v,...monoTable({text,title,inLab:'Ciphertext',inUp:1,rows:[RW.val('C'),RW.subc(`C − ${k2}`,1,k2,`Subtract k2 = ${k2} (given).`),RW.mod('T = mod 26',2),RW.mulc(`T × ${v.iv}`,3,v.iv,`Multiply by k1⁻¹ = ${v.iv} (found in step 1).`),RW.mod('P = mod 26',4),RW.let('Plaintext',5)],outLab:'Plaintext'})]};
+const shE=(text,k,title)=>monoTable({text,title,inLab:'Plaintext',rows:[RW.val('P'),RW.key('k',k),RW.add('P + k',1,2),RW.mod('mod 26',3),RW.let('Ciphertext',4,1)],outLab:'Ciphertext'});
+const shD=(text,k,title)=>monoTable({text,title,inLab:'Ciphertext',inUp:1,rows:[RW.val('C'),RW.key('k',k),RW.sub('C − k',1,2),RW.mod('mod 26',3),RW.let('Plaintext',4)],outLab:'Plaintext'});
+const muE=(text,k,title)=>monoTable({text,title,inLab:'Plaintext',rows:[RW.val('P'),RW.key('k',k),RW.mul('P × k',1,2),RW.mod('mod 26',3),RW.let('Ciphertext',4,1)],outLab:'Ciphertext'});
+const muD=(text,k,title)=>{const v=invStep(k);return[v,...monoTable({text,title,inLab:'Ciphertext',inUp:1,rows:[RW.val('C'),RW.key('k⁻¹',v.iv,`k⁻¹ = ${v.iv} (found in step 1) goes in every column.`),RW.mul('C × k⁻¹',1,2),RW.mod('mod 26',3),RW.let('Plaintext',4)],outLab:'Plaintext'})]};
+const sec=(h)=>({h:'',n:`<b>${h}</b>`});
+
+/* ---------- lecture-style table (autokey, Vigenere) ---------- */
+function lectureTable(o){
+  const p=clean(o.text),n=p.length,K=o.keys,pv=p.split('').map(L),raw=pv.map((x,i)=>x+K[i]),cv=raw.map(x=>md(x,26));
+  const T=st=>{const R=(lab,cells,cls='')=>`<tr><th class="lab">${lab}</th>${cells}</tr>`;
+    const c=(i,v,id,extra='',cl='')=>`<td class="${cl||(i===st.hl?'hl':'')}"><span${id?` id="${id}"`:''}${extra}>${v}</span></td>`;
+    let h='<div class="scroll"><table class="g lt">';
+    h+=R('Plaintext',p.split('').map((x,i)=>c(i,x)).join(''));
+    h+=R("P's values",pv.map((x,i)=>c(i,st.pv?String(x).padStart(2,'0'):'',`lp${i}`)).join(''));
+    if(o.kl)h+=R('Key letters',p.split('').map((_,i)=>c(i,st.kl?o.kl[i]:'')).join(''));
+    h+=R('Key stream',K.map((x,i)=>c(i,i<st.keys?String(x).padStart(2,'0'):'',`lk${i}`,st.arrows&&i>0&&o.auto?` data-src="lp${i-1}" data-nofly data-straight data-d="${i}"`:'',st.arrows&&i>0&&o.auto?'fa':(i===0&&st.keys===1?'hl':''))).join(''));
+    h+=R("C's values",cv.map((x,i)=>c(i,i<st.cv?String(x).padStart(2,'0'):'',`lc${i}`)).join(''));
+    h+=R('Ciphertext',cv.map((x,i)=>c(i,i<st.cl?U(x):'',`ll${i}`,i===st.fly?` data-src="lc${i}"`:'',i===st.fly?'hl2':'')).join(''));
+    return h+'</table></div>'};
+  const s=[];
+  s.push({h:T({}),n:o.intro+' We use the same table as the lecture: one column per letter, filled row by row.'});
+  s.push({h:T({pv:1})+strip(),n:"<b>Row 2, P's values:</b> change every plaintext letter into its number with the strip (a = 00, b = 01, … z = 25)."});
+  if(o.auto){
+    s.push({h:T({pv:1,keys:1}),n:`<b>Row 3, the key stream, first subkey:</b> the first subkey is the secret value <b>${K[0]}</b>. It goes under the first letter.`});
+    s.push({h:T({pv:1,keys:n,arrows:1}),n:"<b>The rest of the key stream:</b> every next subkey is the <b>previous plaintext value</b>. So just copy row 2 into row 3, shifted <b>one column to the right</b>: each arrow goes from a P's value down and to the right, into the key box of the <b>next</b> letter. So g (06) becomes the key for the 2nd letter, o (14) the key for the 3rd, and so on. The last plaintext letter is never used as a key."});
+  }else{
+    s.push({h:T({pv:1,kl:1}),n:`<b>Key letters:</b> write the keyword <b>${o.kw.toUpperCase()}</b> under the message again and again until every letter has one.`});
+    s.push({h:T({pv:1,kl:1,keys:n}),n:'<b>Key stream:</b> change every key letter into its number with the strip.'});
+  }
+  const base={pv:1,kl:1,keys:n};
+  for(let i=0;i<n;i++){
+    const f=`<b>Formula:</b> C = (P + K) mod 26 = (${pv[i]} + ${K[i]}) mod 26`;
+    if(i<2){
+      s.push({h:T({...base,cv:i,cl:i,hl:i})+`<div class="calc">${f}<br>${pv[i]} + ${K[i]} = <b>${raw[i]}</b></div>`,n:`<b>Column ${i+1} (${p[i]}):</b> add the two numbers in this column, P's value ${pv[i]} and the key ${K[i]}.`});
+      if(raw[i]>=26)s.push({h:T({...base,cv:i,cl:i,hl:i})+modVis(raw[i])+`<div class="calc">${modx(raw[i])}</div>`,n:`<b>mod 26:</b> ${raw[i]} is bigger than 25, so take away 26.`});
+      else s.push({h:T({...base,cv:i,cl:i,hl:i})+`<div class="calc">${modx(raw[i])}</div>`,n:`<b>mod 26:</b> ${raw[i]} is already 25 or less, so nothing changes.`});
+      s.push({h:T({...base,cv:i+1,cl:i+1,hl:i,fly:i})+strip(-1,cv[i]),n:`Write <b>${String(cv[i]).padStart(2,'0')}</b> in the C's values row, then change it back to a letter: ${cv[i]} = <b>${U(cv[i])}</b>.${i===1?' Every other column is done exactly the same way.':''}`});
+    }else s.push({h:T({...base,cv:i+1,cl:i+1,hl:i,fly:i})+`<div class="calc">${f}<br>${pv[i]} + ${K[i]} = ${raw[i]} → ${modx(raw[i])} → <b>${U(cv[i])}</b></div>`,n:`<b>Column ${i+1} (${p[i]}):</b> ${pv[i]} + ${K[i]} = ${raw[i]}${raw[i]>=26?`, take away 26 = ${cv[i]}`:''} → <b>${U(cv[i])}</b>.`});
+  }
+  s.push({h:T({...base,cv:n,cl:n}),n:`Done. Ciphertext: <b>${cv.map(U).join('')}</b>.${o.after?' '+o.after:''}`});
+  return s;
+}
+
+/* ---------- shared table with moving numbers ---------- */
+function TB(cols,rows,extra){
+  let h='<table class="g et"><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+  rows.forEach((r,i)=>{h+='<tr>'+cols.map(c=>{const v=r.v[c],cl=(r.c&&r.c[c])||r.all||'',src=r.src&&r.src[c];
+    return `<td class="${cl}"><span class="v" id="c${i}_${c}"${src?` data-src="${src}"`:''}>${v===undefined?'':v}</span></td>`}).join('')+'</tr>'});
+  return h+'</table>'+(extra||'');
+}
+const legend=(items)=>'<div class="legend">'+items.map(([k,d])=>`<div><b>${k}</b><span>${d}</span></div>`).join('')+'</div>';
+
+/* ---------- Euclid (table) ---------- */
+function gcdSteps(a,b){
+  const R=[];let x=a,y=b;while(y){R.push({q:Math.floor(x/y),r1:x,r2:y,r:x%y});[x,y]=[y,x%y]}
+  const g=x,C=['q','r1','r2','r'];
+  const done=i=>({v:{...R[i]},all:'dim'});
+  const s=[];
+  s.push({h:legend([['r1','the bigger number (the one being divided)'],['r2','the smaller number (the divider)'],['q','how many WHOLE times r2 fits into r1'],['r','what is left over: r = r1 − q × r2']])+`<div class="calc">Key idea: gcd(r1, r2) = gcd(r2, r). Any number that divides both r1 and r2 also divides the leftover r. So we can swap the big problem for a smaller one, again and again.</div>`,
+    n:`Goal: gcd(${a}, ${b}), the biggest number that divides both. The table has 4 columns. Read what each one means, then press Next.`});
+  s.push({h:TB(C,[{v:{r1:R[0].r1,r2:R[0].r2},c:{r1:'hl',r2:'hl'}}]),n:`<b>Where to start:</b> put the bigger number ${a} in <b>r1</b> and the smaller number ${b} in <b>r2</b>. Leave q and r empty. Why this order? We always divide the big number by the small one.`});
+  R.forEach((o,i)=>{
+    const prev=[...Array(i)].map((_,j)=>done(j));
+    const fits=`${o.r2} × ${o.q} = ${o.q*o.r2} ≤ ${o.r1} ✓ &nbsp; but &nbsp; ${o.r2} × ${o.q+1} = ${(o.q+1)*o.r2} > ${o.r1} ✗`;
+    s.push({h:TB(C,[...prev,{v:{q:o.q,r1:o.r1,r2:o.r2},c:{q:'hl'}}],`<div class="calc">How many times does ${o.r2} fit into ${o.r1}?<br>${fits} &nbsp;→ <b>q = ${o.q}</b></div>`),
+      n:`Row ${i+1}, column <b>q</b>: divide r1 by r2 and keep only the whole number (throw away decimals). ${o.r1} ÷ ${o.r2} = ${(o.r1/o.r2).toFixed(3)}…, so <b>q = ${o.q}</b>.`});
+    s.push({h:TB(C,[...prev,{v:{...o},c:{r:'hl'}}],`<div class="calc">r = r1 − q × r2 = ${o.r1} − ${o.q} × ${o.r2} = ${o.r1} − ${o.q*o.r2} = <b>${o.r}</b><br>Same thing written as one line: ${o.r1} = ${o.r2} × ${o.q} + <b>${o.r}</b></div>`),
+      n:`Row ${i+1}, column <b>r</b>: the leftover. Take r1 and subtract q lots of r2. ${o.r?`Remainder is ${o.r}, not 0, so we are not finished.`:'The remainder is <b>0</b>, so r2 divides r1 exactly.'}`});
+    const nr={v:{r1:o.r2,r2:o.r},c:{r1:'fa',r2:'fb'},src:{r1:`c${i}_r2`,r2:`c${i}_r`}};
+    s.push({h:TB(C,[...prev,{v:{...o},c:{q:'dim',r1:'dim',r2:'fa',r:'fb'}},nr]),
+      n:`<b>Shift to the next row.</b> The <span class="ka">blue</span> r2 (${o.r2}) moves down-left to become the new <b>r1</b>. The <span class="kb">red</span> remainder (${o.r}) moves down-left to become the new <b>r2</b>. Old r1 and q are finished. Why? gcd(${o.r1}, ${o.r2}) = gcd(${o.r2}, ${o.r}): same answer, smaller numbers.`,anim:1});
+  });
+  const last=R.length;
+  s.push({h:TB(C,[...R.map((_,j)=>done(j)),{v:{r1:g,r2:0},c:{r1:'hl2',r2:'hl'}}],`<div class="calc">gcd(${a}, ${b}) = <b>${g}</b>. Check: ${a} ÷ ${g} = ${a/g}, ${b} ÷ ${g} = ${b/g} (both whole numbers ✓)</div>`),
+    n:`<b>When to stop:</b> r2 is now <b>0</b> (you cannot divide by 0). The answer is the <b>r1</b> in this last row: <b>${g}</b>. It is also the last remainder that was not 0.${g===1?' gcd = 1 means coprime.':''}`});
+  return s;
+}
+
+/* ---------- Extended Euclid table (moving numbers) ---------- */
+function eeaSteps(a,n){
+  const R=[];let r1=n,r2=a,t1=0,t2=1;
+  while(r2){const q=Math.floor(r1/r2),r=r1-q*r2,t=t1-q*t2;R.push({q,r1,r2,r,t1,t2,t});[r1,r2,t1,t2]=[r2,r,t2,t]}
+  const fin={r1,t1},C=['q','r1','r2','r','t1','t2','t'];
+  const done=i=>({v:{...R[i]},all:'dim'});
+  const chk=(t,r)=>`${t} × ${a} = ${t*a} ≡ ${md(t*a,n)} (mod ${n})${md(t*a,n)===md(r,n)?' ✓ matches r':''}`;
+  const s=[];
+  s.push({h:legend([['q','r1 ÷ r2, whole part only'],['r1, r2, r','exactly the same as the GCD table'],['t1, t2, t','extra bookkeeping: t = t1 − q × t2'],['secret rule','in every row, t × a ≡ r (mod n). So when r1 = 1, t1 × a ≡ 1: t1 is the inverse']]),
+    n:`Goal: find ${a}⁻¹ mod ${n}. This is the GCD table plus three t columns. The left half finds the gcd; the right half builds the inverse at the same time.`});
+  s.push({h:TB(C,[{v:{r1:n,r2:a,t1:0,t2:1},c:{r1:'hl',r2:'hl',t1:'hl',t2:'hl'}}]),n:`<b>Start:</b> r1 = ${n} (the mod number), r2 = ${a} (the number you want to invert), t1 = <b>0</b>, t2 = <b>1</b>. These t values are always 0 and 1 at the start. Why? 0 × ${a} ≡ ${n} ≡ 0 and 1 × ${a} = ${a}, so the secret rule holds for the first row.`});
+  R.forEach((o,i)=>{
+    const prev=[...Array(i)].map((_,j)=>done(j));
+    s.push({h:TB(C,[...prev,{v:{q:o.q,r1:o.r1,r2:o.r2,t1:o.t1,t2:o.t2},c:{q:'hl'}}],`<div class="calc">${o.r1} ÷ ${o.r2} = ${(o.r1/o.r2).toFixed(3)}… → <b>q = ${o.q}</b></div>`),n:`Row ${i+1}, <b>q</b>: how many whole times r2 fits into r1.`});
+    s.push({h:TB(C,[...prev,{v:{q:o.q,r1:o.r1,r2:o.r2,r:o.r,t1:o.t1,t2:o.t2},c:{r:'hl'}}],`<div class="calc">r = r1 − q × r2 = ${o.r1} − ${o.q} × ${o.r2} = <b>${o.r}</b></div>`),n:`Row ${i+1}, <b>r</b>: the remainder, same as GCD.`});
+    s.push({h:TB(C,[...prev,{v:{...o},c:{t:'hl'}}],`<div class="calc">t = t1 − q × t2 = ${o.t1} − ${o.q} × (${o.t2}) = <b>${o.t}</b><br>Check the secret rule: ${chk(o.t,o.r)}</div>`),n:`Row ${i+1}, <b>t</b>: use the <b>same q</b>, but with t1 and t2. Careful with minus signs: minus a negative is plus.`});
+    s.push({h:TB(C,[...prev,{v:{...o},c:{q:'dim',r1:'dim',t1:'dim',r2:'fa',r:'fb',t2:'fa',t:'fb'}},{v:{r1:o.r2,r2:o.r,t1:o.t2,t2:o.t},c:{r1:'fa',r2:'fb',t1:'fa',t2:'fb'},src:{r1:`c${i}_r2`,r2:`c${i}_r`,t1:`c${i}_t2`,t2:`c${i}_t`}}]),
+      n:`<b>Shift to the next row</b>, the same move twice: <span class="ka">blue</span> r2 → new r1 and t2 → new t1; <span class="kb">red</span> r → new r2 and t → new t2. Each number moves one row down and one column left.`,anim:1});
+  });
+  const ans=md(fin.t1,n);
+  s.push({h:TB(C,[...R.map((_,j)=>done(j)),{v:{r1:fin.r1,r2:0,t1:fin.t1,t2:'…'},c:{r1:'hl2',t1:'hl2',r2:'hl'}}],`<div class="calc">${fin.r1===1?`r1 = 1 → inverse = t1 = ${fin.t1}${fin.t1<0?` → ${fin.t1} + ${n} = <b>${ans}</b>`:` = <b>${ans}</b>`}<br>Check: ${a} × ${ans} = ${a*ans} = ${Math.floor(a*ans/n)} × ${n} + <b>1</b> ✓`:`r1 = ${fin.r1}, not 1 → <b>no inverse</b>`}</div>`),
+    n:fin.r1===1?`<b>Stop:</b> r2 is 0. Look at the last row: r1 = 1 means gcd = 1, so the inverse exists, and it is <b>t1</b>.${fin.t1<0?' t1 is negative, so add n once.':''} <b>${a}⁻¹ mod ${n} = ${ans}</b>.`:`<b>Stop:</b> r2 is 0. r1 = gcd = ${fin.r1}, which is not 1, so ${a} has <b>no inverse</b> mod ${n}. You can stop as soon as you see this.`});
+  return s;
+}
+
+/* ---------- Playfair ---------- */
+function playfairSteps(key,text){
+  const kw=clean(key).replace(/j/g,'i'),seen=[];
+  for(const c of kw)if(!seen.includes(c))seen.push(c);
+  const kl=seen.length;for(const c of A)if(c!=='j'&&!seen.includes(c))seen.push(c);
+  const pos={};seen.forEach((c,i)=>pos[c]=[Math.floor(i/5),i%5]);
+  const sq=(cls={},upto=25,src={})=>{let h='<table class="g sq">';for(let r=0;r<5;r++){h+='<tr>';for(let c=0;c<5;c++){const i=r*5+c,ch=seen[i];
+    h+=`<td class="${i<upto?(cls[ch]||(i<kl&&upto<25?'fa':'')):''}"><span id="q${ch}"${src[ch]?` data-src="q${src[ch]}" data-nofly data-d="${src[ch+'d']||0}"`:''}>${i<upto?(ch==='i'?'I/J':ch):''}</span></td>`}h+='</tr>'}return h+'</table>'};
+  const p=clean(text).replace(/j/g,'i'),pairs=[],flag=[];let i=0;
+  while(i<p.length){const a=p[i],b=p[i+1];if(b===undefined||a===b){pairs.push(a+'x');flag.push(1);i++}else{pairs.push(a+b);flag.push(0);i+=2}}
+  const rc=ch=>`row ${pos[ch][0]+1}, column ${pos[ch][1]+1}`;
+  const res=pairs.map(([a,b])=>{const[r1,c1]=pos[a],[r2,c2]=pos[b];
+    if(r1===r2)return{o:seen[r1*5+(c1+1)%5]+seen[r2*5+(c2+1)%5],rule:`Both are in <b>row ${r1+1}</b>, so this is the <b>same row</b> rule: each letter moves one step to the <b>right</b>. If a letter is at the end of the row, it wraps to the start.`};
+    if(c1===c2)return{o:seen[((r1+1)%5)*5+c1]+seen[((r2+1)%5)*5+c2],rule:`Both are in <b>column ${c1+1}</b>, so this is the <b>same column</b> rule: each letter moves one step <b>down</b>. From the bottom row it wraps to the top.`};
+    return{o:seen[r1*5+c2]+seen[r2*5+c1],rule:`Different rows and different columns, so imagine a <b>rectangle</b> with them at two corners. Each letter <b>stays in its own row</b> and slides across to the <b>other letter's column</b>.`}});
+  const prow=k=>'<div class="rl">Pairs (top) and their result (bottom)</div><div class="tiles">'+pairs.map((x,j)=>`<div class="t ${j===k?'cur':j<k?'ok':''}" style="width:66px"><span>${j<=k&&k>=0&&j<res.length?res[j].o.toUpperCase():'&nbsp;'}</span><strong>${flag[j]?x[0]+'<em class="xr">x</em>':x}</strong></div>`).join('')+'</div>';
+  const s=[];
+  s.push({h:'<div class="tiles">'+kw.split('').map((c,j)=>`<div class="t ${kw.indexOf(c)<j?'':'cur'}"><span>${kw.indexOf(c)<j?'repeat, skip':'keep'}</span><strong>${c}</strong></div>`).join('')+'</div>',n:`<b>Step 1, the keyword.</b> Take <b>${key.toUpperCase()}</b> and remove any letter that appears a second time. J counts as I.`});
+  s.push({h:sq({},kl),n:`<b>Step 2, start the square.</b> Write the kept keyword letters (blue) into a 5×5 square, left to right, row by row.`});
+  s.push({h:sq({},25),n:'<b>Step 3, finish the square.</b> Fill the empty cells with the rest of the alphabet in order, skipping letters already used. I and J share one cell, so 25 cells are enough.'});
+  s.push({h:sq()+prow(-1),n:'<b>Step 4, make pairs.</b> Split the message into 2-letter pairs. If both letters of a pair are the same, put an <b class="xr">x</b> between them and carry on. If one letter is left at the end, add an <b class="xr">x</b>.'});
+  pairs.forEach((pr,j)=>{const[a,b]=pr,[c,d]=res[j].o,cls={},src={};cls[a]='hl';cls[b]='hl';cls[c]=cls[c]?'hl':'hl2';cls[d]=cls[d]?'hl':'hl2';src[c]=a;src[d]=b;src[d+'d']=1;
+    s.push({h:sq(cls,25,src)+prow(j)+`<div class="calc">${a.toUpperCase()} (${rc(a)}) → <b>${c.toUpperCase()}</b> &nbsp; | &nbsp; ${b.toUpperCase()} (${rc(b)}) → <b>${d.toUpperCase()}</b></div>`,n:`<b>Pair ${j+1}: ${pr.toUpperCase()}</b> (red). ${res[j].rule} The arrows show where each letter goes; the result is in black.`})});
+  s.push({h:sq()+prow(pairs.length),n:`Ciphertext: <b>${res.map(r=>r.o.toUpperCase()).join(' ')}</b>. To decrypt, use the same square and do the opposite: same row → move <b>left</b>, same column → move <b>up</b>, rectangle → the same swap.`});
+  return s;
+}
+
+/* ---------- Hill 2x2 ---------- */
+function hillSteps(K,text){
+  const p=clean(text),s=[];
+  const mat=(m,hlr)=>'<table>'+m.map((r,i)=>'<tr>'+r.map(v=>`<td class="${i===hlr?'hl':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
+  const col=(v,hl,cls)=>'<table>'+v.map((x,i)=>`<tr><td class="${hl===true||i===hl?(cls||'hl'):''}">${x}</td></tr>`).join('')+'</table>';
+  const row=(a,b)=>`${a[0]} × ${b[0]} + ${a[1]} × ${b[1]} = ${a[0]*b[0]} + ${a[1]*b[1]} = ${a[0]*b[0]+a[1]*b[1]}`;
+  s.push({h:`<div class="mat">K = ${mat(K)}</div>`,n:'<b>Hill cipher.</b> The key is a 2×2 matrix K. We encrypt 2 letters at a time: C = K × P (mod 26), where P is a column of 2 numbers.'});
+  s.push({h:'<div class="tiles">'+p.split('').map((c,i)=>`<div class="t ${i%4<2?'cur':'ok'}"><span>${L(c)}</span><strong>${c}</strong></div>`).join('')+'</div>'+strip(),n:`<b>Step 1:</b> cut ${p.toUpperCase()} into blocks of 2 (${p.match(/../g).map(x=>x.toUpperCase()).join(', ')}) and turn every letter into a number with the strip.`});
+  const out=[];
+  for(let b=0;b<p.length;b+=2){const v=[L(p[b]),L(p[b+1])],blk=p.slice(b,b+2).toUpperCase();
+    const raw=[K[0][0]*v[0]+K[0][1]*v[1],K[1][0]*v[0]+K[1][1]*v[1]],c=raw.map(x=>md(x,26));out.push(...c);
+    s.push({h:`<div class="mat">${mat(K,0)} × ${col(v,true)} = ${col(['?','?'],0)}</div><div class="calc">top number = (top row of K) × (column) = ${row(K[0],v)}<br>mod 26: ${modx(raw[0])} → <b>${U(c[0])}</b></div>`,n:`Block <b>${blk}</b> = (${v.join(', ')}). <b>Top answer:</b> go across the top row of K and down the column, multiply the pairs, and add.`});
+    s.push({h:`<div class="mat">${mat(K,1)} × ${col(v,true)} = ${col([c[0],'?'],1)}</div><div class="calc">bottom number = (bottom row of K) × (column) = ${row(K[1],v)}<br>mod 26: ${modx(raw[1])} → <b>${U(c[1])}</b></div>`,n:`<b>Bottom answer:</b> same thing with the bottom row of K. So ${blk} → <b>${U(c[0])}${U(c[1])}</b>.`});
+  }
+  const det=K[0][0]*K[1][1]-K[0][1]*K[1][0],d=md(det,26),di=inv(d,26);
+  const adj=[[K[1][1],-K[0][1]],[-K[1][0],K[0][0]]],Ki=adj.map(r=>r.map(x=>md(x*di,26)));
+  s.push({h:`<div class="calc">Ciphertext: <b>${out.map(U).join('')}</b></div>`,n:`Encryption done: <b>${out.map(U).join('')}</b>. To decrypt we need K⁻¹, built in 4 small steps.`});
+  s.push({h:`<div class="mat">K = ${mat(K)}</div><div class="calc">det = a×d − b×c = ${K[0][0]}×${K[1][1]} − ${K[0][1]}×${K[1][0]} = ${K[0][0]*K[1][1]} − ${K[0][1]*K[1][0]} = ${det}<br>mod 26: ${modx(det)}</div>`,n:'<b>Decrypt step 1, the determinant.</b> Main diagonal multiplied, minus the other diagonal multiplied. It must have an inverse mod 26 (odd, and not 13).'});
+  s.push({h:`<div class="calc">${d}⁻¹ mod 26 = <b>${di}</b> &nbsp; check: ${d} × ${di} = ${d*di} → ${modx(d*di)}</div>`,n:`<b>Step 2: invert the determinant.</b> Use the Extended Euclid table (see the "Inverse 7 mod 26" lesson) or the Z26 inverse list.`});
+  s.push({h:`<div class="mat">${mat(K)} → ${mat(adj)}</div>`,n:'<b>Step 3: the adjugate.</b> Swap a and d (the main diagonal). Put a minus sign on b and c.'});
+  s.push({h:`<div class="mat">K⁻¹ = ${di} × ${mat(adj)} = ${mat(Ki)}</div><div class="calc">${adj.flat().map((x,i)=>`${di} × ${x} = ${di*x} → mod 26 = ${md(di*x,26)}`).join('<br>')}</div>`,n:`<b>Step 4:</b> multiply every number by det⁻¹ = ${di} (from step 2) and reduce mod 26. That is K⁻¹.`});
+  for(let b=0;b<out.length;b+=2){const v=[out[b],out[b+1]],raw=[Ki[0][0]*v[0]+Ki[0][1]*v[1],Ki[1][0]*v[0]+Ki[1][1]*v[1]];
+    s.push({h:`<div class="mat">${mat(Ki)} × ${col(v,true)} = ${col(raw.map(x=>md(x,26)),true,'hl2')}</div><div class="calc">top: ${row(Ki[0],v)} → ${modx(raw[0])} = ${U(md(raw[0],26))}<br>bottom: ${row(Ki[1],v)} → ${modx(raw[1])} = ${U(md(raw[1],26))}</div>`,n:`<b>Decrypt ${U(v[0])}${U(v[1])}</b> = (${v.join(', ')}): K⁻¹ times the column gives back <b>${U(md(raw[0],26))}${U(md(raw[1],26))}</b> ✓`})}
+  return s;
+}
+
+/* ---------- Rail fence ---------- */
+const zz=(n,d)=>[...Array(n)].map((_,i)=>{const c=i%(2*d-2);return c<d?c:2*d-2-c});
+function railGrid(txt,rows,d,{upto=txt.length,hlRow=-1,chain=false,dots=false}={}){
+  let h='<table class="g rail">';
+  for(let r=0;r<d;r++){h+='<tr>';for(let i=0;i<txt.length;i++){const on=rows[i]===r&&i<upto&&txt[i];
+    h+=`<td class="${on?(r===hlRow?'hl':''):'dim'}"><span id="z${i}"${on&&chain&&i>0?` data-src="z${i-1}" data-nofly data-d="${i}"`:''}>${on?txt[i]:(dots&&rows[i]===r?'·':'')}</span></td>`}h+='</tr>'}
+  return h+'</table>'}
+function railEnc(text,d){
+  const p=clean(text),rows=zz(p.length,d),s=[];
+  s.push({h:railGrid(p,rows,d,{upto:0,dots:true}),n:`<b>Rail fence, depth ${d}.</b> Remove the spaces: ${p.length} letters. Depth ${d} means ${d} rows (rails). The dots show the zig-zag path: down one row each letter, bounce at the bottom, back up.`});
+  s.push({h:railGrid(p,rows,d,{upto:4,chain:true,dots:true}),n:`<b>Write the letters along the zig-zag.</b> ${p[0]} goes on the top rail, ${p[1]} one row down${d===2?', then back up':''}… Follow the arrows.`});
+  s.push({h:railGrid(p,rows,d,{chain:true}),n:'Keep going until every letter is placed. The arrows trace the zig-zag order you wrote them in.'});
+  let out='';
+  for(let r=0;r<d;r++){const part=p.split('').filter((_,i)=>rows[i]===r).join('');out+=part;
+    s.push({h:railGrid(p,rows,d,{hlRow:r})+`<div class="calc">Row ${r+1}: <b>${part.toUpperCase()}</b></div>`,n:`<b>Now read row ${r+1}</b> straight across, left to right, ignoring the gaps (${part.length} letters).`})}
+  s.push({h:railGrid(p,rows,d)+`<div class="calc">Ciphertext = ${[...Array(d)].map((_,r)=>'row '+(r+1)).join(' + ')} = <b>${out.toUpperCase()}</b></div>`,n:'Join the rows one after another. That is the ciphertext.'});
+  return s;
+}
+function railDec(ct,d){
+  const c=clean(ct),n=c.length,rows=zz(n,d);
+  const cnt=[...Array(d)].map((_,r)=>rows.filter(x=>x===r).length),parts=[];let o=0;cnt.forEach(k=>{parts.push(c.slice(o,o+k));o+=k});
+  const place=[],used=Array(d).fill(0);rows.forEach((r,i)=>place[i]=parts[r][used[r]++]);
+  const part=fill=>place.map((x,i)=>rows[i]<fill?x:'');
+  const s=[{h:`<div class="calc">${c.toUpperCase()} (${n} letters)</div>`+railGrid('x'.repeat(n).split('').map(()=>''),rows,d,{dots:true}),n:`<b>Decrypt, depth ${d}.</b> Count the ciphertext: <b>${n} letters</b>. Draw an empty zig-zag with ${n} spots (dots) on ${d} rails.`}];
+  s.push({h:railGrid(part(0),rows,d,{dots:true})+`<div class="calc">${cnt.map((k,r)=>`row ${r+1}: ${k} spots`).join(' &nbsp; ')}</div>`,n:d===2?`<b>Why ${cnt[0]} per row?</b> With 2 rails the zig-zag just goes top, bottom, top, bottom… so each rail gets half the letters: <b>${n} ÷ 2 = ${n/2}</b>${n%2?' (odd: the top rail gets the extra letter)':''}. So cut the ciphertext into ${cnt.join(' + ')}.`:`<b>Count the dots on each rail.</b> The zig-zag repeats every 2 × ${d} − 2 = ${2*d-2} letters, and the top and bottom rails get 1 letter per repeat, the middle rails get 2. So cut the ciphertext into ${cnt.join(' + ')}.`});
+  for(let r=0;r<d;r++)s.push({h:railGrid(part(r+1),rows,d,{hlRow:r,dots:true})+`<div class="calc">row ${r+1} ← next ${cnt[r]} letters: <b>${parts[r].toUpperCase()}</b></div>`,n:`<b>Fill row ${r+1}</b> with the ${r?'next':'first'} ${cnt[r]} ciphertext letters (row ${r+1} has ${cnt[r]} spots), left to right.`});
+  s.push({h:railGrid(place,rows,d,{chain:true})+`<div class="calc">Read along the zig-zag: <b>${place.join('').toUpperCase()}</b></div>`,n:'<b>Read along the zig-zag</b> (follow the arrows: top, bottom, top, bottom…) to get the plaintext: FULLY FILLED POT DOES NOT SPILL.'});
+  return s;
+}
+
+/* ---------- Columnar ---------- */
+function columnar(text,key){
+  const k=key.length,p=clean(text),rows=Math.ceil(p.length/k),nat=[...Array(k)].map((_,i)=>i+1);
+  const ch=(r,c)=>p[r*k+c-1]||'';
+  const grid=(order,{pre='o',hl=-1,src=false,lab,blank=false,fillCols=k}={})=>{let h=`<table class="g">${lab?`<tr><th colspan="${k}" class="cap">${lab}</th></tr>`:''}<tr>`+order.map((c,i)=>`<th class="${i===hl?'hl':''}"><span id="${pre}${c}"${src?` data-src="${src}${c}" data-nofly data-d="${i}"`:''}>${c}</span></th>`).join('')+'</tr>';
+    for(let r=0;r<rows;r++)h+='<tr>'+order.map((c,i)=>`<td class="${i===hl?'hl':''}"><span${r===rows-1?` id="${pre}b${c}"`:''}>${blank||i>=fillCols?'':ch(r,c)}</span></td>`).join('')+'</tr>';return h+'</table>'};
+  const cols=key.map(c=>[...Array(rows)].map((_,r)=>ch(r,c)).join(''));
+  const outT=m=>'<div class="rl">Ciphertext so far</div><div class="tiles">'+cols.slice(0,m).map(x=>`<div class="t ok" style="width:auto;padding:4px 10px"><strong>${x}</strong></div>`).join('')+'</div>';
+  const s=[{h:grid(nat),n:`<b>Encrypt step 1:</b> the key has ${k} numbers, so make ${k} columns numbered 1 to ${k}. Write the plaintext <b>row by row</b> (like normal writing). Rows: ${p.length} letters ÷ ${k} columns = <b>${rows}</b>${p.length%k?` (round up, pad the last row with x)`:''}.`}];
+  s.push({h:grid(nat,{lab:'Original order'})+'<div style="height:70px"></div>'+grid(key,{pre:'n',src:'ob',lab:'Key order '+key.join(' ')}),n:`<b>Step 2: rearrange the columns by the key ${key.join(' ')}.</b> The 1st new column is old column ${key[0]}, the 2nd is old column ${key[1]}, and so on. Follow the arrows: each whole column moves with its number.`});
+  key.forEach((c,i)=>s.push({h:grid(key,{hl:i})+outT(i+1),n:`<b>Step 3: read the new table column by column</b>, top to bottom. Column ${i+1} (old column ${c}) gives <b>${cols[i].toUpperCase()}</b>.`}));
+  s.push({h:outT(k),n:`Ciphertext: <b>${cols.join(' ').toUpperCase()}</b>.`});
+  const pairs=key.map((v,i)=>[i+1,v]),fl=pairs.map(([a,b])=>[b,a]).sort((x,y)=>x[0]-y[0]),ik=fl.map(x=>x[1]);
+  const pt=(arr,t,hl)=>'<table class="g"><tr><th>'+t[0]+'</th>'+arr.map(x=>`<td class="${hl?'hl':''}">${x[0]}</td>`).join('')+'</tr><tr><th>'+t[1]+'</th>'+arr.map(x=>`<td class="hl2">${x[1]}</td>`).join('')+'</tr></table>';
+  s.push({h:pt(pairs,['position','key']),n:'<b>Decrypting needs the inverse key.</b> Step 1: write each position under its key value.'});
+  s.push({h:pt(pairs.map(([a,b])=>[b,a]),['key','position'],true),n:'Step 2: flip every pair upside down (key on top, position below).'});
+  s.push({h:pt(fl,['key','position'],true)+`<div class="calc">Inverse key = <b>${ik.join(' ')}</b></div>`,n:'Step 3: sort the pairs by the top row (1, 2, 3, …). The bottom row is the inverse key.'});
+  s.push({h:grid(key,{lab:'Write the ciphertext column by column'}),n:`<b>Decrypt:</b> letters per column = ${p.length} ÷ ${k} columns = <b>${rows}</b>. Write the ciphertext back <b>column by column</b>, ${rows} letters each, under the key order ${key.join(' ')}.`});
+  s.push({h:grid(key,{lab:'Key order'})+'<div style="height:70px"></div>'+grid(nat,{pre:'b',src:'ob',lab:'Put the columns back in order 1 to '+k}),n:`Move every column back to its own number (this is what the inverse key ${ik.join(' ')} does), then read <b>row by row</b>: ${p.toUpperCase()}.`});
+  return s;
+}
+
+/* ---------- S-box lookups ---------- */
+function sboxSteps(T,bits,rI,cI,name,detail,outN,pre){
+  const rb=rI.map(i=>bits[i]).join(''),cb=cI.map(i=>bits[i]).join(''),r=parseInt(rb,2),c=parseInt(cb,2),v=T[r][c];
+  const bx='<div class="bx">'+bits.split('').map((b,i)=>`<span class="${rI.includes(i)?'br':cI.includes(i)?'bb':''}">${b}</span>`).join('')+'</div>';
+  const tb=(hr,hc,done)=>'<div class="scroll"><table class="g sb"><tr><th>row \\ col</th>'+T[0].map((_,ci)=>`<th class="${ci===hc?'hl':''}"><span id="${pre}c${ci}">${ci}</span></th>`).join('')+'</tr>'+T.map((row,ri)=>`<tr><th class="${ri===hr?'hl':''}"><span id="${pre}r${ri}">${ri}</span></th>`+row.map((x,ci)=>`<td class="${done&&ri===r&&ci===c?'hl2':(ri===hr&&hc<0)||(ci===hc&&hr<0)||(ri===hr&&ci===hc)?'hl':(hr>=0||hc>=0)?'dim':''}"><span${done&&ri===r&&ci===c?` data-src="${pre}r${r} ${pre}c${c}" data-nofly`:''}>${x}</span></td>`).join('')+'</tr>').join('')+'</table></div>';
+  const rowTxt=rI.length===2?'first and last bits':'first bit',colTxt=cI.length===4?'middle 4 bits':'last 2 bits';
+  const fin=`<div class="calc">${name}[row ${r}][column ${c}] = ${v} → in ${outN} bits: ${d2b(v,outN)}</div>`;
+  if(!detail)return[{h:bx+tb(r,c,true)+`<div class="calc">row: ${rb} = ${r}, column: ${cb} = ${c}</div>`+fin,n:`<b>${name}</b>, input <b>${bits}</b>: <span class="kb">${rowTxt}</span> ${rb} → row ${r}; <span class="ka">${colTxt}</span> ${cb} → column ${c}. Look up ${v} = <b>${v.toString(2).padStart(outN,'0')}</b>.`}];
+  return[
+    {h:bx+tb(-1,-1),n:`<b>${name}, input ${bits}</b> (table: ${name.length>1?`DES ${name} table`:'given in the question'}). Split the bits: the <span class="kb">${rowTxt} (red)</span> choose the <b>row</b>; the <span class="ka">${colTxt} (blue)</span> choose the <b>column</b>.`},
+    {h:bx+`<div class="calc">row bits: ${rb} → ${b2d(rb)}</div>`+tb(r,-1),n:`<b>Find the row.</b> Put the red bits together: ${rb}. Change binary to decimal: each place is worth 1, 2, 4, 8 from the right. Row <b>${r}</b>.`},
+    {h:bx+`<div class="calc">column bits: ${cb} → ${b2d(cb)}</div>`+tb(r,c),n:`<b>Find the column.</b> The blue bits ${cb} in decimal = <b>${c}</b>. (Rows and columns start counting at 0.)`},
+    {h:bx+tb(r,c,true)+fin,n:`<b>Look up where row ${r} and column ${c} cross</b> (arrows): <b>${v}</b>. Write it back in binary with ${outN} bits: <b>${v.toString(2).padStart(outN,'0')}</b>.`}];
+}
+function smallSbox(){
+  const T=[[0,2,1,3],[2,0,3,1]];
+  return[{h:'<div class="rl">The S-box (3 bits in, 2 bits out)</div><table class="g"><tr><th>row \\ col</th><th>0</th><th>1</th><th>2</th><th>3</th></tr>'+T.map((r,i)=>`<tr><th>${i}</th>`+r.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')+'</table>',n:'<b>Tutorial 4 Q4.</b> A 3×2 S-box: 3 bits go in, 2 bits come out. The leftmost bit picks the row (0 or 1); the two rightmost bits pick the column (0 to 3).'},
+    ...sboxSteps(T,'010',[0],[1,2],'S',true,2,'a'),...sboxSteps(T,'001',[0],[1,2],'S',true,2,'b'),...sboxSteps(T,'111',[0],[1,2],'S',true,2,'c')];
+}
+
+/* ---------- DES ---------- */
+const IP=[58,50,42,34,26,18,10,2,60,52,44,36,28,20,12,4,62,54,46,38,30,22,14,6,64,56,48,40,32,24,16,8,57,49,41,33,25,17,9,1,59,51,43,35,27,19,11,3,61,53,45,37,29,21,13,5,63,55,47,39,31,23,15,7];
+const E=[32,1,2,3,4,5,4,5,6,7,8,9,8,9,10,11,12,13,12,13,14,15,16,17,16,17,18,19,20,21,20,21,22,23,24,25,24,25,26,27,28,29,28,29,30,31,32,1];
+const P=[16,7,20,21,29,12,28,17,1,15,23,26,5,18,31,10,2,8,24,14,32,27,3,9,19,13,30,6,22,11,4,25];
+const PC1=[57,49,41,33,25,17,9,1,58,50,42,34,26,18,10,2,59,51,43,35,27,19,11,3,60,52,44,36,63,55,47,39,31,23,15,7,62,54,46,38,30,22,14,6,61,53,45,37,29,21,13,5,28,20,12,4];
+const PC2=[14,17,11,24,1,5,3,28,15,6,21,10,23,19,12,4,26,8,16,7,27,20,13,2,41,52,31,37,47,55,30,40,51,45,33,48,44,49,39,56,34,53,46,42,50,36,29,32];
+const S=[
+[[14,4,13,1,2,15,11,8,3,10,6,12,5,9,0,7],[0,15,7,4,14,2,13,1,10,6,12,11,9,5,3,8],[4,1,14,8,13,6,2,11,15,12,9,7,3,10,5,0],[15,12,8,2,4,9,1,7,5,11,3,14,10,0,6,13]],
+[[15,1,8,14,6,11,3,4,9,7,2,13,12,0,5,10],[3,13,4,7,15,2,8,14,12,0,1,10,6,9,11,5],[0,14,7,11,10,4,13,1,5,8,12,6,9,3,2,15],[13,8,10,1,3,15,4,2,11,6,7,12,0,5,14,9]],
+[[10,0,9,14,6,3,15,5,1,13,12,7,11,4,2,8],[13,7,0,9,3,4,6,10,2,8,5,14,12,11,15,1],[13,6,4,9,8,15,3,0,11,1,2,12,5,10,14,7],[1,10,13,0,6,9,8,7,4,15,14,3,11,5,2,12]],
+[[7,13,14,3,0,6,9,10,1,2,8,5,11,12,4,15],[13,8,11,5,6,15,0,3,4,7,2,12,1,10,14,9],[10,6,9,0,12,11,7,13,15,1,3,14,5,2,8,4],[3,15,0,6,10,1,13,8,9,4,5,11,12,7,2,14]],
+[[2,12,4,1,7,10,11,6,8,5,3,15,13,0,14,9],[14,11,2,12,4,7,13,1,5,0,15,10,3,9,8,6],[4,2,1,11,10,13,7,8,15,9,12,5,6,3,0,14],[11,8,12,7,1,14,2,13,6,15,0,9,10,4,5,3]],
+[[12,1,10,15,9,2,6,8,0,13,3,4,14,7,5,11],[10,15,4,2,7,12,9,5,6,1,13,14,0,11,3,8],[9,14,15,5,2,8,12,3,7,0,4,10,1,13,11,6],[4,3,2,12,9,5,15,10,11,14,1,7,6,0,8,13]],
+[[4,11,2,14,15,0,8,13,3,12,9,7,5,10,6,1],[13,0,11,7,4,9,1,10,14,3,5,12,2,15,8,6],[1,4,11,13,12,3,7,14,10,15,6,8,0,5,9,2],[6,11,13,8,1,4,10,7,9,5,0,15,14,2,3,12]],
+[[13,2,8,4,6,15,11,1,10,9,3,14,5,0,12,7],[1,15,13,8,10,3,7,4,12,5,6,11,0,14,9,2],[7,11,4,1,9,12,14,2,0,6,10,13,15,3,5,8],[2,1,14,7,4,10,8,13,15,12,9,0,3,5,6,11]]];
+const hb=h=>[...h].flatMap(c=>parseInt(c,16).toString(2).padStart(4,'0').split('').map(Number));
+const pm=(b,t)=>t.map(i=>b[i-1]);
+const xr=(a,b)=>a.map((x,i)=>x^b[i]);
+const grp=(b,g)=>{let o=[];for(let i=0;i<b.length;i+=g)o.push(b.slice(i,i+g).join(''));return o.join(' ')};
+const bh=b=>grp(b,4).split(' ').map(x=>parseInt(x,2).toString(16).toUpperCase()).join('');
+const ks1=k=>{const kb=pm(hb(k),PC1);let C=kb.slice(0,28),D=kb.slice(28);return{kb,C0:C,D0:D}};
+function desEncrypt(pt,k){const kb=pm(hb(k),PC1);let C=kb.slice(0,28),D=kb.slice(28);const SH=[1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1],ks=[];
+  for(const s of SH){C=C.slice(s).concat(C.slice(0,s));D=D.slice(s).concat(D.slice(0,s));ks.push(pm(C.concat(D),PC2))}
+  const b=pm(hb(pt),IP);let Lh=b.slice(0,32),R=b.slice(32);
+  for(const K of ks){const f=F(R,K).pb;[Lh,R]=[R,xr(Lh,f)]}
+  const FP=[];IP.forEach((v,i)=>FP[v-1]=i+1);return bh(pm(R.concat(Lh),FP))}
+function F(R,K){const er=pm(R,E),a=xr(er,K),sb=[],det=[];
+  for(let i=0;i<8;i++){const g=a.slice(i*6,i*6+6),r=g[0]*2+g[5],c=parseInt(g.slice(1,5).join(''),2),v=S[i][r][c];det.push({g,r,c,v});sb.push(...v.toString(2).padStart(4,'0').split('').map(Number))}
+  return{er,a,sb,det,pb:pm(sb,P)}}
+window.__des=desEncrypt;
+const B=(rows)=>'<div class="bits">'+rows.map(([l,v])=>`<span>${l}</span><div>${v}</div>`).join('')+'</div>';
+const bspan=(b,pre,g,cls=()=>'',src=()=>'')=>'<span class="bs">'+b.map((x,i)=>`${i&&i%g===0?' ':''}<i id="${pre}${i}" class="${cls(i)}"${src(i)}>${x}</i>`).join('')+'</span>';
+function permDemo(tab,src,cols,srcName,outName,n=4){
+  const used=tab.slice(0,n);
+  const sg=`<div class="rl">${srcName}: small number = bit position</div><div class="perm" style="grid-template-columns:repeat(8,minmax(34px,1fr))">`+src.map((b,i)=>`<div class="${used.includes(i+1)?'hl':''}"><span>${i+1}</span><b id="ps${i+1}">${b}</b></div>`).join('')+'</div>';
+  const og=`<div class="rl" style="margin-top:22px">${outName}: small number = which input bit to copy</div><div class="perm" style="grid-template-columns:repeat(${cols},minmax(34px,1fr))">`+tab.map((p,j)=>`<div class="${j<n?'hl2':''}"><span>${p}</span><b${j<n?` data-src="ps${p}" data-nofly data-d="${j*3}"`:''}>${j<n?src[p-1]:''}</b></div>`).join('')+'</div>';
+  return sg+og;
+}
+const permGrid=(tab,src,cols)=>`<div class="perm" style="grid-template-columns:repeat(${cols},minmax(34px,1fr))">`+tab.map(i=>`<div><span>${i}</span>${src[i-1]}</div>`).join('')+'</div>';
+const xorRule='<table class="g xrule"><tr><th>a</th><th>b</th><th>a XOR b</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td class="hl">1</td></tr><tr><td>1</td><td>0</td><td class="hl">1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></table>';
+function xorView(a,b,la,lb,lo,g){const o=xr(a,b);return xorRule+B([[la,bspan(a,'xa',g)],[lb,bspan(b,'xb',g)],[lo,bspan(o,'xo',g,i=>o[i]?'one':'')]])}
+
+function desSteps(){
+  const key='FEDCBA9876543210',pt=key,kb=hb(key),s=[];
+  s.push({h:B([['Key (hex)',key],['Key in bits',bspan(kb,'k',8,i=>i%8===7?'one':'')]])+`<div class="calc">hex → bits: every hex digit is 4 bits. F = 1111, E = 1110, D = 1101, C = 1100 …</div>`,n:'<b>Tutorial 4 Q5.</b> Key and plaintext are both FEDCBA9876543210. First write the key as 64 bits. Every 8th bit (red: bits 8, 16, …, 64) is a parity bit that DES throws away, leaving 56.'});
+  const pc=pm(kb,PC1),C0=pc.slice(0,28),D0=pc.slice(28);
+  s.push({h:permDemo(PC1,kb,8,'Key (64 bits)','PC-1 output (56 bits)'),n:'<b>PC-1</b> (the PC-1 table from the DES key schedule slide). How it works: output cell 1 says 57, so copy key bit 57. Cell 2 says 49: copy key bit 49. And so on. The arrows show the first 4 copies.'});
+  s.push({h:permGrid(PC1,kb,8),n:'Do that for all 56 cells. (In the quiz you copy bits the same way, carefully, one by one.)'});
+  s.push({h:B([['C0 (first 28)',bspan(C0,'c',7)],['D0 (last 28)',bspan(D0,'d',7)]]),n:'Split the 56 bits into two halves of 28: <b>C0</b> (first half) and <b>D0</b> (second half).'});
+  const C1=C0.slice(1).concat(C0[0]),D1=D0.slice(1).concat(D0[0]);
+  s.push({h:B([['C0',bspan(C0,'sc',7,i=>i===0?'one':'')],['C1',bspan(C1,'tc',7,i=>i===27?'one':'',i=>i===27?' data-src="sc0" data-nofly':'')],['D0',bspan(D0,'sd',7,i=>i===0?'one':'')],['D1',bspan(D1,'td',7,i=>i===27?'one':'',i=>i===27?' data-src="sd0" data-nofly':'')]]),n:'<b>Left circular shift by 1</b> (from the DES shift table: rounds 1, 2, 9, 16 shift by 1, all other rounds by 2). Every bit moves one place left, and the first bit (red) jumps to the end.'});
+  const CD=C1.concat(D1),K1=pm(CD,PC2);
+  s.push({h:permDemo(PC2,CD,8,'C1D1 (56 bits)','PC-2 output = K1 (48 bits)'),n:'<b>PC-2</b> (the PC-2 table), same copying: cell 1 copies bit 14 of C1D1, cell 2 copies bit 17, … Only 48 of the 56 bits are used.'});
+  s.push({h:permGrid(PC2,CD,8)+`<div class="calc">K1 = ${grp(K1,6)} = <b>${bh(K1)}</b></div>`,n:'All 48 copied: this is the first round key <b>K1</b>. (Answer to part i.)'});
+  const pb=hb(pt),ip=pm(pb,IP),L0=ip.slice(0,32),R0=ip.slice(32);
+  s.push({h:permDemo(IP,pb,8,'Plaintext (64 bits)','IP output (64 bits)'),n:'Now the plaintext. <b>Initial Permutation</b> (the IP table): cell 1 copies bit 58, cell 2 copies bit 50, …'});
+  s.push({h:permGrid(IP,pb,8),n:'All 64 bits copied.'});
+  s.push({h:B([['L0 (left 32)',bspan(L0,'l',4)+' = '+bh(L0)],['R0 (right 32)',bspan(R0,'r',4)+' = '+bh(R0)]]),n:`Cut it in half: <b>L0 = ${bh(L0)}</b>, <b>R0 = ${bh(R0)}</b>. (Part ii.) To get hex, read each group of 4 bits: 8, 4, 2, 1.`});
+  const f=F(R0,K1);
+  const eSrc=i=>{const g=Math.floor(i/6),j=i%6;return g<2&&(j===0||j===5)?` data-src="er${E[i]-1}" data-nofly data-d="${i}"`:''};
+  s.push({h:B([['R0 (8 groups of 4)',bspan(R0,'er',4,i=>(i%4===0||i%4===3)?'':'' )],['E[R0] (8 groups of 6)',bspan(f.er,'ee',6,i=>(i%6===0||i%6===5)?'one':'',eSrc)]])+`<div class="calc">E[R0] = <b>${bh(f.er)}</b></div>`,n:'<b>Expansion E, 32 → 48 bits</b> (the E table). Each 4-bit group gets one extra bit on each side (red): it borrows the <b>last bit of the group before</b> and the <b>first bit of the group after</b>. The first group borrows from the very last group (wrap around). Arrows show groups 1 and 2. (Part iii.)'});
+  s.push({h:xorView(f.er,K1,'E[R0]','K1','A = E[R0] XOR K1',6)+`<div class="calc">A = <b>${bh(f.a)}</b></div>`,n:'<b>XOR with K1</b> (part iv). Go column by column: if the two bits are <b>different</b> the answer is 1 (red); if they are the <b>same</b> it is 0.'});
+  f.det.forEach((d,i)=>s.push(...sboxSteps(S[i],d.g.join(''),[0,5],[1,2,3,4],'S'+(i+1),i===0,4,'s'+i).map(x=>({h:`<div class="calc">A, group ${i+1} of 8: ${grp(f.a,6).split(' ').map((g,j)=>j===i?`<b>${g}</b>`:g).join(' ')}</div>`+x.h,n:x.n}))));
+  s.push({h:B([['S-box outputs',f.det.map(d=>d.v.toString(2).padStart(4,'0')).join(' ')],['B',bh(f.sb)]]),n:'<b>Join the 8 outputs</b> (4 bits each): 48 bits became 32. This is <b>B</b> (parts v and vi).'});
+  s.push({h:permDemo(P,f.sb,8,'B (32 bits)','P(B) (32 bits)'),n:'<b>Permutation P</b> (the P table), same copying: cell 1 copies bit 16 of B, cell 2 copies bit 7, …'});
+  s.push({h:permGrid(P,f.sb,8)+`<div class="calc">P(B) = ${grp(f.pb,4)} = <b>${bh(f.pb)}</b></div>`,n:'All 32 copied: P(B). (Part vii.)'});
+  const R1=xr(f.pb,L0);
+  s.push({h:xorView(f.pb,L0,'P(B)','L0','R1',4)+`<div class="calc">R1 = <b>${bh(R1)}</b></div>`,n:'<b>R1 = P(B) XOR L0</b> (part viii). Same XOR rule: different → 1, same → 0.'});
+  s.push({h:B([['L1 = R0',bh(R0)],['R1',bh(R1)],['After round 1',`<u>${bh(R0)} ${bh(R1)}</u>`]]),n:'Last, the Feistel swap: <b>L1 = R0</b> (the old right half just moves to the left). Intermediate ciphertext after round 1 = L1 R1. (Part ix.)'});
+  return s;
+}
+
+/* ---------- lesson list ---------- */
+const L26=k=>`${k}`;
+const lessons=[
+ {g:'Ch 2',id:'gcd',t:'GCD (Euclid)',sub:'gcd(2740, 1760), slide example, table method',f:()=>gcdSteps(2740,1760)},
+ {g:'Ch 2',id:'gcd2',t:'GCD 88 and 220',sub:'Tutorial 2 Q2(a)',f:()=>gcdSteps(220,88)},
+ {g:'Ch 2',id:'eea',t:'Inverse 61 mod 90',sub:'Extended Euclid table, Tutorial 2 Q4',f:()=>eeaSteps(61,90)},
+ {g:'Ch 2',id:'eea7',t:'Inverse 7 mod 26',sub:'Extended Euclid with a negative t',f:()=>eeaSteps(7,26)},
+ {g:'Ch 2',id:'eea132',t:'132 mod 180 (no inverse)',sub:'Tutorial 2 Q4(ii)',f:()=>eeaSteps(132,180)},
+ {g:'Ch 3',id:'shift',t:'Shift encrypt',sub:'k = 9, "this is dr tea", lecture Example 1',f:()=>shE('this is dr tea',9,'Shift, k = 9.')},
+ {g:'Ch 3',id:'shiftd',t:'Shift decrypt',sub:'k = 9, "CQRBRBMACNJ"',f:()=>shD('cqrbrbmacnj',9,'Shift decrypt, k = 9.')},
+ {g:'Ch 3',id:'mult',t:'Multiplicative encrypt',sub:'k = 7, "wednesday", lecture Example 3',f:()=>muE('wednesday',7,'Multiplicative, k = 7.')},
+ {g:'Ch 3',id:'multd',t:'Multiplicative decrypt',sub:'k = 9, "UAEGEAXP", lecture Example 4',f:()=>muD('uaegeaxp',9,'Multiplicative decrypt, k = 9, so k⁻¹ = 3.')},
+ {g:'Ch 3',id:'affe',t:'Affine encrypt',sub:'(k1, k2) = (11, 16), "security", lecture Example 5',f:()=>affE('security',11,16,'Affine (11, 16): multiply by k1 first, then add k2.')},
+ {g:'Ch 3',id:'affd',t:'Affine decrypt',sub:'(k1, k2) = (7, 25), "GOJCBITONB", lecture Exercise 2',f:()=>affD('gojcbitonb',7,25,'Affine decrypt (7, 25): minus k2 first, then multiply by k1⁻¹ = 15.')},
+ {g:'Ch 3',id:'tadd',t:'Tut 3 Q4: additive',sub:'"exe", key 20, encrypt and decrypt',f:()=>[...shE('exe',20,'Encrypt, k = 20.'),...shD('yry',20,'Now decrypt YRY, k = 20.')]},
+ {g:'Ch 3',id:'tmul',t:'Tut 3 Q4: multiplicative',sub:'"exe", key 15, encrypt and decrypt',f:()=>[...muE('exe',15,'Encrypt, k = 15.'),...muD('ihi',15,'Now decrypt IHI, k⁻¹ = 7.')]},
+ {g:'Ch 3',id:'taff',t:'Tut 3 Q4: affine',sub:'"exe", keys (15, 20), encrypt and decrypt',f:()=>[...affE('exe',15,20,'Encrypt, (15, 20).'),...affD('cbc',15,20,'Now decrypt CBC, k1⁻¹ = 7.')]},
+ {g:'Ch 3',id:'auto',t:'Autokey',sub:'k1 = 13, "good morning", lecture Example 7',f:()=>{const p=clean('good morning');return lectureTable({text:p,auto:1,keys:[13,...p.slice(0,-1).split('').map(L)],intro:'<b>Autokey:</b> the first subkey is a secret value (13). After that, each subkey is the previous plaintext letter.',after:'Notice the first o became U but the second o became C: same letter, different key.'})}},
+ {g:'Ch 3',id:'vig',t:'Vigenère',sub:'key "cloud", "it is raining now", lecture Example 10',f:()=>{const k='cloud',p=clean('it is raining now');return lectureTable({text:p,kw:k,kl:p.split('').map((_,i)=>k[i%5].toUpperCase()),keys:p.split('').map((_,i)=>L(k[i%5])),intro:'<b>Vigenère:</b> the keyword CLOUD is repeated under the message, and each letter is shifted by its key letter.'})}},
+ {g:'Ch 3',id:'pf1',t:'Playfair (short)',sub:'key "monarchy", "balloon", slide example',f:()=>playfairSteps('monarchy','balloon')},
+ {g:'Ch 3',id:'pf2',t:'Playfair (tutorial)',sub:'key "GUIDANCE", Tutorial 3 Q5',f:()=>playfairSteps('guidance','the key is hidden under the door pad')},
+ {g:'Ch 3',id:'hill',t:'Hill',sub:'K = [[9, 4], [5, 7]], "meet me", Tutorial 3 Q6',f:()=>hillSteps([[9,4],[5,7]],'meetme')},
+ {g:'Ch 3',id:'rail',t:'Rail fence encrypt',sub:'depth 2, "meet you tonight"',f:()=>railEnc('meet you tonight',2)},
+ {g:'Ch 3',id:'raild',t:'Rail fence decrypt',sub:'depth 2, Tutorial 3 Q8',f:()=>railDec('FLYILDODENTPLULFLEPTOSOSIL',2)},
+ {g:'Ch 3',id:'col',t:'Columnar',sub:'key 5 1 2 4 3, "meet you tonight at your house"',f:()=>columnar('meet you tonight at your house',[5,1,2,4,3])},
+ {g:'Ch 4',id:'sbox3',t:'Small S-box',sub:'3×2 S-box, Tutorial 4 Q4',f:smallSbox},
+ {g:'Ch 4',id:'des',t:'DES round 1',sub:'Tutorial 4 Q5, key = plaintext = FEDCBA9876543210',f:desSteps},
+];
+const MODF='<br>mod rule: x mod 26 = x − 26 × (how many whole 26s fit in x). If x is negative, add 26 until it is 0 to 25.';
+const FM={gcd:'<b>Formula:</b> q = r1 ÷ r2 (whole part only) &nbsp;·&nbsp; r = r1 − q × r2 &nbsp;·&nbsp; then gcd(r1, r2) = gcd(r2, r). Stop when r2 = 0: gcd = r1.',
+ eea:'<b>Formula:</b> q = r1 ÷ r2 (whole part) &nbsp;·&nbsp; r = r1 − q × r2 &nbsp;·&nbsp; t = t1 − q × t2 &nbsp;·&nbsp; start t1 = 0, t2 = 1. When r2 = 0: if r1 = 1, a⁻¹ = t1 mod n.',
+ shift:'<b>Formula:</b> encrypt C = (P + k) mod 26 &nbsp;·&nbsp; decrypt P = (C − k) mod 26'+MODF,
+ mult:'<b>Formula:</b> encrypt C = (P × k) mod 26 &nbsp;·&nbsp; decrypt P = (C × k⁻¹) mod 26'+MODF,
+ affe:'<b>Formula:</b> T = (P × k1) mod 26 &nbsp;·&nbsp; C = (T + k2) mod 26'+MODF,
+ aff:'<b>Formula:</b> encrypt T = (P × k1) mod 26, C = (T + k2) mod 26 &nbsp;·&nbsp; decrypt T = (C − k2) mod 26, P = (T × k1⁻¹) mod 26'+MODF,
+ affd:'<b>Formula:</b> T = (C − k2) mod 26 &nbsp;·&nbsp; P = (T × k1⁻¹) mod 26'+MODF,
+ auto:'<b>Formula:</b> C = (P + key) mod 26 &nbsp;·&nbsp; key 1 = secret k1, key i = plaintext letter i − 1'+MODF,
+ vig:'<b>Formula:</b> C = (P + key) mod 26 &nbsp;·&nbsp; key = keyword letters repeated (letter i uses keyword letter i mod m)'+MODF,
+ pf:'<b>Rules:</b> same row → letter to the right &nbsp;·&nbsp; same column → letter below &nbsp;·&nbsp; otherwise rectangle: own row, other letter\'s column. (Wrap around at the edges.)',
+ hill:'<b>Formula:</b> C = K × P mod 26 &nbsp;·&nbsp; P = K⁻¹ × C mod 26 &nbsp;·&nbsp; for K = [[a, b], [c, d]]: det = ad − bc, K⁻¹ = det⁻¹ × [[d, −b], [−c, a]] mod 26',
+ rail:'<b>Method:</b> write the letters in a zig-zag over the rails, then read each rail left to right, top rail first.',
+ col:'<b>Method:</b> write row by row → reorder the columns by the key → read column by column. Decrypt with the inverse key.',
+ sbox:'<b>Formula:</b> row = outer bit(s) in decimal &nbsp;·&nbsp; column = inner bits in decimal &nbsp;·&nbsp; output = S[row][column] in binary. Binary → decimal: place values 8, 4, 2, 1.',
+ des:'<b>Formula:</b> L1 = R0 &nbsp;·&nbsp; R1 = L0 XOR F(R0, K1) &nbsp;·&nbsp; F(R, K) = P( S( E(R) XOR K ) ) &nbsp;·&nbsp; K1 = PC-2( shift( PC-1(key) ) )'};
+const FMAP={shiftd:'shift',multd:'mult',tadd:'shift',tmul:'mult',taff:'aff',gcd:'gcd',gcd2:'gcd',eea:'eea',eea7:'eea',eea132:'eea',shift:'shift',mult:'mult',affe:'affe',affd:'affd',auto:'auto',vig:'vig',pf1:'pf',pf2:'pf',hill:'hill',rail:'rail',raild:'rail',col:'col',sbox3:'sbox',des:'des'};
+lessons.forEach(l=>l.fm=FM[FMAP[l.id]]||'');
+window.__lessons=lessons;
+
+const nav=document.getElementById('nav'),$=id=>document.getElementById(id);
+nav.innerHTML=['Ch 2','Ch 3','Ch 4'].map(g=>`<div><b>${g}</b>${lessons.filter(l=>l.g===g).map(l=>`<button data-id="${l.id}" aria-pressed="false">${l.t}</button>`).join('')}</div>`).join('');
+let cur,steps=[],k=0;
+const still=!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function arrows(){const st=$('stage'),srcs=st.querySelectorAll('[data-src]');if(!srcs.length)return;
+  const box=st.getBoundingClientRect(),ox=st.scrollLeft-box.left,oy=-box.top,NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');svg.id='arr';svg.setAttribute('width',st.scrollWidth);svg.setAttribute('height',st.scrollHeight);
+  svg.innerHTML='<defs><marker id="ha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0057b8"/></marker><marker id="hb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e4002b"/></marker></defs>';
+  st.appendChild(svg);
+  const cell=e=>(e.closest('td,th,.t,.perm>div')||e).getBoundingClientRect();
+  srcs.forEach(el=>{el.dataset.src.split(' ').forEach((sid,j)=>{const s=document.getElementById(sid);if(!s)return;
+    const a=cell(s),b=cell(el),blue=!!el.closest('.fa'),col=blue?'#0057b8':'#e4002b';
+    let x1=a.left+a.width/2+ox,y1=a.top+a.height/2+oy,x2=b.left+b.width/2+ox,y2=b.top+b.height/2+oy;
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+    const ra=Math.min(Math.abs(a.width/2/(ux||1e-9)),Math.abs(a.height/2/(uy||1e-9)))+3,rb=Math.min(Math.abs(b.width/2/(ux||1e-9)),Math.abs(b.height/2/(uy||1e-9)))+5;
+    if(len>ra+rb+6){x1+=ux*ra;y1+=uy*ra;x2-=ux*rb;y2-=uy*rb}
+    const bend='straight' in el.dataset?0:Math.min(40,len*.18)*(j?-1:1),mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
+    const p=document.createElementNS(NS,'path');p.setAttribute('d',`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`);
+    p.setAttribute('fill','none');p.setAttribute('stroke',col);p.setAttribute('stroke-width','3');p.setAttribute('stroke-linecap','round');p.setAttribute('marker-end',`url(#${blue?'ha':'hb'})`);svg.appendChild(p);
+    if(!still){const d=300+(+el.dataset.d||0)*140+j*250,L2=p.getTotalLength();p.style.strokeDasharray=L2;
+      p.animate([{strokeDashoffset:L2},{strokeDashoffset:0}],{duration:800,delay:d,fill:'backwards',easing:'ease-out'});
+      if(j===0&&!('nofly' in el.dataset)){const fx=a.left-b.left,fy=a.top-b.top;
+        el.animate([{transform:`translate(${fx}px,${fy}px) scale(1.2)`},{transform:`translate(${fx/2}px,${fy/2}px) scale(1.5)`,offset:.5},{transform:'none'}],{duration:1300,delay:d+100,easing:'ease-in-out',fill:'backwards'})}
+      else if('nofly' in el.dataset)el.animate([{opacity:0},{opacity:1}],{duration:400,delay:d+500,fill:'backwards'})}})})}
+let timer=null;
+const DUR=6000;let cd=null;
+function stopPlay(){clearTimeout(timer);clearInterval(cd);timer=null;$('play').textContent='Play';$('tw').classList.remove('on');const b=$('tbar').firstChild;b.style.transition='none';b.style.width='0'}
+function tick(){clearTimeout(timer);clearInterval(cd);const b=$('tbar').firstChild,t0=Date.now();$('tw').classList.add('on');
+  const lab=()=>{$('tlab').textContent=k<steps.length-1?'Next step in '+Math.max(1,Math.ceil((DUR-(Date.now()-t0))/1000))+' s':'Last step'};lab();cd=setInterval(lab,250);
+  b.style.transition='none';b.style.width='0';void b.offsetWidth;b.style.transition=`width ${DUR}ms linear`;b.style.width='100%';
+  timer=setTimeout(()=>{if(k<steps.length-1){k++;draw();tick()}else stopPlay()},DUR)}
+function draw(){const st=steps[k];$('stage').innerHTML=st.h;requestAnimationFrame(arrows);$('note').innerHTML=st.n;$('count').textContent=`Step ${k+1} / ${steps.length}`;
+  $('bar').firstChild.style.width=((k+1)/steps.length*100)+'%';$('prev').disabled=k===0;$('next').disabled=k===steps.length-1}
+function open(id){stopPlay();cur=lessons.find(l=>l.id===id)||lessons[0];steps=cur.f();k=0;$('title').textContent=cur.t;$('formula').innerHTML=cur.fm;$('sub').textContent=cur.sub;
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===cur.id));draw();
+  if(location.hash.slice(1)!==cur.id)history.replaceState(null,'','#'+cur.id)}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){open(b.dataset.id);$('title').scrollIntoView({block:'start',behavior:still?'auto':'smooth'})}});
+$('next').onclick=()=>{if(k<steps.length-1){k++;draw();if(timer)tick()}};
+$('prev').onclick=()=>{if(k>0){k--;draw();if(timer)tick()}};
+$('reset').onclick=()=>{stopPlay();k=0;draw()};
+$('play').onclick=()=>{if(timer){stopPlay();return}if(k===steps.length-1){k=0;draw()}$('play').textContent='Pause';tick()};
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()});
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(cur&&id!==cur.id&&lessons.some(l=>l.id===id))open(id)});
+open(location.hash.slice(1));
+}
+</script>
+</body></html>

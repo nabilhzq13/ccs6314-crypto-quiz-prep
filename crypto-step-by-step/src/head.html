@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Crypto step by step</title>
+<meta name="claude:search" content="An animated calculation workbook for CCS6314 Cryptography and Data Security. Pick a topic such as GCD, extended Euclidean algorithm, Playfair, DES, AES, Miller-Rabin or RSA, then watch the numbers move between boxes with arrows, one step at a time, with the written working beside it. Works on lecture and tutorial questions or your own numbers. Looks like squared exercise paper. Also: crypto calculator, step-by-step solver, revision tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500;700&family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fff,#1d2a26);--sq:light-dark(#e2eafa,#26352f);--ink:light-dark(#111a3a,#f2f4ec);--mute:light-dark(#4d5980,#b6c3ba);--line:light-dark(#8796c6,#687c71);--cover:light-dark(#24408e,#13201b);--pen:light-dark(#d4201a,#ff9a8b);--hl:light-dark(#ffe45e,#f2d95c);--hlink:#111a3a;--ans:light-dark(#24408e,#a9cdf5);--ansink:light-dark(#fff,#13201b);--rem:light-dark(#fdeceb,#35302b);--cell:light-dark(#fff,#1d2a26);--mono:"Atkinson Hyperlegible Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;margin:0}
+sup,sub{font-size:.72em;line-height:0}
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+main{padding-bottom:48px}
+.pad{padding-inline:max(16px,min(4vw,44px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="app">
+<style>
+nav{display:none;background:var(--cover);color:#fff;padding:18px 0 24px}
+.label{background:#fff;color:#111a3a;border-radius:6px;margin:0 16px 14px;padding:12px 14px;border:1px solid #fff}
+.label b{display:block;font-size:20px;line-height:1.15;font-weight:800}.label span{font-size:14px;color:#4d5980}
+nav h3{font-size:14px;font-weight:600;margin:14px 18px 4px;color:#c9d4f5}
+nav a{display:block;color:#fff;text-decoration:none;padding:7px 14px 7px 18px;font-size:15.5px;line-height:1.3;margin-left:0;border-radius:6px 0 0 6px;margin-left:8px;padding-left:10px}
+nav a:hover{background:#ffffff22}
+nav a[aria-current]{background:var(--paper);color:var(--ink);font-weight:600}
+nav p{font-size:14px;margin:18px;color:#d9e1f8}
+.mob{background:var(--cover);color:#fff;padding-block:12px}
+.mob b{font-size:19px;font-weight:800}
+.mob select{display:block;width:100%;height:46px;margin-top:8px;border-radius:6px;border:0;background:#fff;color:#111a3a;padding:0 10px}
+@media(min-width:1000px){.app{grid-template-columns:276px minmax(0,1fr)}nav{display:block;position:sticky;top:0;height:100vh;overflow-y:auto}.mob{display:none}}
+</style>
+<nav aria-label="Topics"><div class="label"><b>Crypto step by step</b><span>CCS6314 calculations, done the lecture way</span></div><div id="list"></div>
+<p>Chapters 8 and 14 have no new calculation. The key agreement in Chapter 14 is Diffie–Hellman, under Chapter 9.</p></nav>
+<div><div class="mob pad"><b>Crypto step by step</b><select id="pick" aria-label="Topic"></select></div>
+<main>
+<style>
+#top{padding-top:22px}
+#src{color:var(--mute);margin:6px 0 14px;font-size:15.5px}
+.exs{display:grid;gap:8px}
+.exs div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:baseline}.exs span{display:flex;flex-wrap:wrap;gap:6px 8px}
+.exs em{font-style:normal;font-size:14.5px;color:var(--mute);}
+.exs button{border:1.5px solid var(--line);background:var(--cell);border-radius:6px;padding:0 12px;min-height:38px;font-size:15.5px}
+.exs button:hover{border-color:var(--ink)}
+.exs button[aria-pressed=true]{background:var(--ans);color:var(--ansink);border-color:var(--ans)}
+form{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin:14px 0 0}
+form label{font-size:14.5px;color:var(--mute);display:grid;gap:3px;flex:0 1 auto}
+form input,form select{height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);padding:0 10px;font-family:var(--mono)}
+form input[type=number]{width:150px}form input[type=text]{width:min(270px,82vw)}
+form button{height:44px;border:0;border-radius:6px;background:var(--ink);color:var(--paper);font-weight:600;padding:0 18px}
+#err{color:var(--pen);font-weight:600;margin:10px 0 0}#err:empty,#note:empty{display:none}
+#note{margin:14px 0 0;padding:10px 14px;background:var(--hl);color:var(--hlink);border-radius:6px;max-width:76ch;font-size:16px}
+#parts{display:flex;gap:6px;overflow-x:auto;padding-block:16px 10px}
+#parts button{flex:none;border:0;border-bottom:3px solid transparent;background:none;min-height:36px;padding:0 8px;font-size:15px;color:var(--mute)}
+#parts button[aria-current]{border-color:var(--pen);color:var(--ink);font-weight:600}
+</style>
+<section id="top" class="pad"><h1 id="h"></h1><p id="src"></p><div class="exs" id="exs"></div><form id="f"></form><p id="err" role="alert"></p><p id="note"></p><div id="parts"></div></section>
+<style>
+.stage{overflow-x:auto;border-block:1.5px solid var(--line);background:linear-gradient(var(--sq) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--sq) 1px,transparent 1px) 0 0/24px 24px,var(--paper)}
+#in{position:relative;width:max-content;min-width:100%;padding:30px max(16px,min(4vw,44px)) 34px;display:grid;gap:22px;justify-items:start}
+#in table{border-collapse:collapse;font-family:var(--mono);font-size:18px}
+#in td,#in th{text-align:center;height:42px;min-width:42px;padding:0 7px;border:1.5px solid var(--line);background:var(--cell);font-weight:500;transition:background .2s}
+#in th{border-color:transparent;background:none;color:var(--mute);font-weight:600;font-size:16px}
+#in thead th{height:32px}
+#in small{font-size:.7em;color:var(--mute)}
+#in table.big td{height:50px;min-width:82px;font-size:20px}#in table.big td.eq{min-width:150px;font-size:17px;text-align:left;padding-inline:12px}
+#in table.big th{max-width:132px;line-height:1.25;padding-bottom:4px}
+#in table.eea td{min-width:62px}
+#in table.lt th{text-align:left;min-width:112px;position:sticky;left:0;background:var(--paper);z-index:1;padding-right:10px;white-space:nowrap}
+#in table.lt td{min-width:48px;height:50px}
+#in table.wide td{min-width:110px}
+#in .bits td{position:relative;min-width:40px;height:37px;padding:0}
+#in .bits small{position:absolute;right:2px;top:1px;font-size:11px;line-height:1;opacity:.85}
+#in .bits.par td:nth-child(8){opacity:.45}
+#in .bits.half tr:nth-child(4) td,#in .bits.half8 tr:nth-child(4) td{border-bottom:4px solid var(--ink)}
+#in .bits.ex td:first-child,#in .bits.ex td:last-child,#in .bits.sb td:first-child,#in .bits.sb td:last-child{background:var(--rem)}
+#in .bits.n4 td:nth-child(4){border-right:4px solid var(--ink)}
+#in .mx td{min-width:44px;height:42px}#in .by td{min-width:46px}
+#in .rail td{border-color:var(--sq)}#in .rail td.on{border-color:var(--line)}
+#in .br{border-inline:3px solid var(--ink);border-radius:9px;border-collapse:separate!important;border-spacing:0}#in .br td{border-color:transparent}
+#in .wrap tr{display:flex;flex-wrap:wrap;max-width:min(860px,calc(100vw - 60px))}#in .wrap td{display:grid;place-items:center;flex:none;width:38px;min-width:38px;margin:0 -1.5px -1.5px 0}
+#in .nib td{min-width:74px;letter-spacing:2px}
+#in .gap{border-spacing:14px 0;border-collapse:separate!important}#in .gap td{min-width:52px}#in .ch{border-spacing:26px 0}#in .ch td{min-width:64px}
+#in .eqs td.eq{text-align:left;padding-inline:14px;min-width:210px;white-space:nowrap}#in .eqs td.tag{border:0;background:none;color:var(--mute)}
+#in .lad td{border:0;background:none;min-width:60px}#in .lad td.div{border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}#in .lad td.no,#in td.no{border-color:transparent;background:none}
+#in .pairs td{min-width:92px}#in .forms td{text-align:left;padding-inline:14px;font-size:17px;white-space:nowrap}
+#in .prod .sum td{border-top:4px solid var(--ink)}#in .prod td.hexc{min-width:58px;background:var(--rem)}#in .prod th{min-width:92px}
+#in .sbx{font-size:14px}#in .sbx td,#in .sbx th{min-width:29px;height:28px;padding:0 3px;font-size:14px;border-width:1px}
+#in .sbx .hl{background:var(--rem);color:var(--ink)}#in .sbx .hit{background:var(--hl);color:var(--hlink);font-weight:700;outline:2.5px solid var(--pen)}
+#in td.rem{background:var(--rem)}#in td.blk{background:var(--ink);border-color:var(--ink)}#in td.cap{border-color:transparent;background:none;color:var(--mute)}
+#in figure{margin:0}#in figcaption,.krow em,.gfn em{font-size:15px;color:var(--mute);margin-bottom:5px;font-style:normal}
+.row,.krow,.gfn,.tnote{max-width:var(--sw,none)}.row{display:flex;flex-wrap:wrap;gap:16px 18px;align-items:center}.col{display:grid;gap:12px}.space{height:26px}.blk2{display:grid;gap:30px;justify-items:start}
+.op{font:700 24px var(--mono);font-style:normal;color:var(--ink)}
+.bx{display:grid;gap:3px}.bx span{font-size:15px;color:var(--mute);white-space:nowrap}
+.bx b{font:500 21px/1.3 var(--mono);min-width:74px;min-height:46px;padding:7px 12px;border:1.5px solid var(--line);background:var(--cell);text-align:center;transition:background .2s}
+.bx.wide b{min-width:168px}.bx.long b{font-size:15px;text-align:left;max-width:min(560px,84vw)}.bx code{font-family:var(--mono);overflow-wrap:anywhere}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,auto));gap:14px clamp(14px,5vw,64px);align-items:start}.tri h4{margin:0;font-size:18px}.tri>div{display:flex;flex-wrap:wrap;gap:10px}
+.krow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;margin-bottom:12px}.krow em{width:104px;padding-bottom:12px}.gfn{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}.gfn em{width:100%;margin:0}
+.net{width:300px;height:280px}.net line{stroke:var(--line);stroke-width:1.5}.net circle{fill:var(--cell);stroke:var(--ink);stroke-width:1.5}.net text,.rot text{font:600 14px var(--mono);text-anchor:middle;fill:var(--ink)}.net .hotl,.rot .hotl{stroke:var(--pen);stroke-width:2.5}.net .hotc{fill:var(--hl)}.net .hotc+text{fill:var(--hlink)}
+.rot{width:230px;height:220px}.rot rect{fill:var(--rem);stroke:var(--line)}.rot line{stroke:var(--line);stroke-width:2}.rot circle{fill:var(--ink)}.rot text{font-size:18px}.rot .hott{fill:var(--pen);font-weight:700}
+.tnote{margin:0;font-size:15.5px;max-width:70ch;color:var(--mute);background:var(--paper)}
+#in .src{background:var(--hl)!important;color:var(--hlink)!important}#in .src small{color:var(--hlink)}
+#in td.new,.bx b.new{box-shadow:inset 0 0 0 2.5px var(--pen);animation:pop .3s}
+#in .ans,#in .out td.ans{background:var(--ans)!important;color:var(--ansink)!important;font-weight:700}#in .ans small{color:inherit}
+#in td.keep{background:var(--ans);color:var(--ansink)}#in td.cut{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--pen);text-decoration-thickness:2.5px;opacity:.75}
+@keyframes pop{0%{transform:scale(1.18)}100%{transform:none}}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:3}
+#ov path{fill:none;stroke:var(--pen);stroke-width:2.75;stroke-linecap:round}#ov path.old{stroke-width:1.6;opacity:.45}#ov marker path{fill:var(--pen);stroke:none;opacity:1}
+.chip{position:absolute;z-index:4;left:0;top:0;pointer-events:none;background:var(--pen);color:var(--paper);font:700 18px/1 var(--mono);padding:6px 8px;border-radius:5px;white-space:nowrap;will-change:transform}
+</style>
+<section class="stage" id="stage" aria-label="Animation"><div id="in"></div></section>
+<style>
+#bar{position:sticky;bottom:0;z-index:6;background:var(--paper);border-block:1.5px solid var(--line);margin-top:-1.5px;padding-block:10px 12px}
+#say{margin:0 0 8px;min-height:3em;font-size:18px;max-width:84ch}#say b{font-weight:800}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl button{height:44px;border:1.5px solid var(--ink);background:none;border-radius:6px;padding:0 14px;font-weight:600}
+.ctl button:hover{background:var(--rem)}.ctl button:disabled{opacity:.4;cursor:default}
+.ctl #play{background:var(--pen);border-color:var(--pen);color:var(--paper);min-width:86px}
+.ctl select{height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--cell);padding:0 6px}
+.ctl input{flex:1 1 140px;accent-color:var(--pen);height:32px}#cnt{font-family:var(--mono);font-size:15px;color:var(--mute);min-width:74px;text-align:right}
+.below{display:grid;gap:30px;padding-top:26px}
+@media(min-width:1180px){.below{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.wh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px}.wh label{font-size:15.5px;display:flex;gap:7px;align-items:center;min-height:40px}.wh input{width:19px;height:19px;accent-color:var(--pen)}
+.wh button{border:1.5px solid var(--line);background:none;border-radius:6px;min-height:38px;padding:0 12px;font-size:15.5px}
+#work{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:16.5px;line-height:1.65}
+#work h3{font:600 16px/1.3 "Atkinson Hyperlegible Next",system-ui,sans-serif;margin:14px 0 4px;color:var(--mute)}
+#work button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 8px;font:inherit;border-radius:4px;overflow-wrap:anywhere}
+#work button:hover{background:var(--rem)}#work .now{background:var(--hl);color:var(--hlink)}#work.hide .fut{visibility:hidden}
+#work code{font-family:var(--mono);font-size:14.5px}
+#how{margin:8px 0 0;padding-left:22px}#how li{margin-bottom:8px;max-width:62ch}
+@media(max-width:800px){#in table.big td.eq{min-width:112px}}
+@media(max-width:600px){#in table.big td{min-width:64px;font-size:18px}#in table.eea td{min-width:54px}#in table.lt th{min-width:84px}#say{font-size:16.5px;min-height:3em}.ctl button{padding:0 12px;flex:1 1 auto}.exs div{grid-template-columns:minmax(0,1fr);gap:3px}.exs span{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-right:-16px;padding-right:16px}.exs button{flex:none}.bx b{min-width:60px;font-size:18px;padding:7px 8px}.tri{gap:14px 12px}.ctl #rst{display:none}.ctl input{order:9;flex:1 1 60%}#cnt{order:10}form input[type=number]{width:128px}}
+</style>
+<section id="bar" class="pad"><p id="say" aria-live="polite"></p><div class="ctl"><button id="rst">Restart</button><button id="prev">Back</button><button id="play">Play</button><button id="next">Next</button><select id="spd" aria-label="Speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.6">1.6×</option><option value="2.5">2.5×</option></select><input id="rng" type="range" min="0" value="0" aria-label="Step"><span id="cnt"></span></div></section>
+<section class="below pad"><div><div class="wh"><h2>Written working</h2><label><input type="checkbox" id="hid">Hide the steps ahead</label><button id="copy" type="button">Copy</button></div><ol id="work"></ol></div><div><h2>Method</h2><ol id="how"></ol></div></section>
+</main></div></div>
+<script>

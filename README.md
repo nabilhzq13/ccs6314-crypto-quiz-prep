@@ -3,6 +3,7 @@
 | File | What it is |
 | --- | --- |
 | [index.html](index.html) | **Cryptography step**: click-through page that animates every calculation step by step (GCD, Extended Euclid, shift, multiplicative, affine, autokey, Vigenère, Playfair, Hill, rail fence, columnar, S-box, DES round 1). Open it in any browser. |
+| [crypto-step-by-step/index.html](crypto-step-by-step/index.html) | **Crypto step by step**: the bigger version. 51 animated calculation topics from Chapters 1 to 13, with lecture and tutorial examples, your own numbers, and written working. See its [README](crypto-step-by-step/README.md). |
 | [study-guide.md](study-guide.md) | Study guide: notes for Ch 1 to 4, worked answers for Tutorials 1 to 4, Chapter 1 MCQ answer key, cheat sheet. |
 
 Online versions:

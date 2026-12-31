@@ -1,0 +1,18 @@
+// Re-calculates the written equations, and checks the DES tables with a known 16-round test vector.
+const fs=require('fs');const path=require('path'),SRC=path.join(__dirname,'..','src');const files=['a_core.js','b_ch123.js','c_ch456.js','d_ch7.js','e_ch913.js'].map(f=>path.join(SRC,f));eval(files.map(f=>fs.readFileSync(f,'utf8')).join('\n')+`;globalThis.G={T,IP,EX,PP,PC1,PC2,SB,k1of,bitsOf,xor,bin,sha256,hx}`);
+const {T,IP,EX,PP,PC1,PC2,SB,bitsOf,xor,bin}=G;
+// full DES with the page's tables
+function des(P,K){const p=bitsOf(P),k=bitsOf(K);let C=PC1.map(i=>k[i-1]).slice(0,28),D=PC1.map(i=>k[i-1]).slice(28);let x=IP.map(i=>p[i-1]),L=x.slice(0,32),R=x.slice(32);const sh=[1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1];
+for(let r=0;r<16;r++){for(let q=0;q<sh[r];q++){C=[...C.slice(1),C[0]];D=[...D.slice(1),D[0]]}const kk=PC2.map(i=>[...C,...D][i-1]),A=xor(EX.map(i=>R[i-1]),kk);let B='';for(let j=0;j<8;j++){const c=A.slice(j*6,j*6+6);B+=bin(SB[j][parseInt(c[0]+c[5],2)][parseInt(c.slice(1,5).join(''),2)],4)}const f=PP.map(i=>B[i-1]);[L,R]=[R,xor(f,L)];if(r===0)console.log('after round 1',[...L,...R].join('').match(/.{4}/g).map(x=>parseInt(x,2).toString(16)).join(''))}
+const o=[...R,...L],c=Array(64);IP.forEach((i,j)=>c[i-1]=o[j]);return c.join('').match(/.{4}/g).map(x=>parseInt(x,2).toString(16)).join('').toUpperCase()}
+console.log('DES vector',des('0123456789ABCDEF','133457799BBCDFF1'),'expected 85E813540F0AB405');console.log('DES tutorial',des('FEDCBA9876543210','FEDCBA9876543210'));
+// evaluate every written arithmetic line
+const plain=h=>String(h).replace(/<small>.*?<\/small>/g,'').replace(/<sup>/g,'^(').replace(/<\/sup>/g,')').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/<[^>]+>/g,'');
+const ev=s=>{let e=s.trim().replace(/−/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/\[/g,'(').replace(/\]/g,')').replace(/\^/g,'**').replace(/(\d)\s*\(/g,'$1*(').replace(/\)\s*\(/g,')*(').replace(/\)\s*(\d)/g,')*$1').replace(/\*\*\*\(/g,'**(');if(!/^[\d\s+\-*/().]+$/.test(e)||!/\d/.test(e))return null;e=e.replace(/(\d+)/g,'$1');if(/\d\s+\d/.test(e))return null;if(/\*\*\(\d{3,}\)|^0\d/.test(e)||/(^|[^\d])0\d/.test(e))return null;try{return eval(e)}catch{return null}};
+let n=0,m=0,bad=[];for(const t of T){if(['aesround','aeskey','mixcolumn','subbytes','modes','cts','desk1','desround','hmac','sbox','polybius','vernam','keyed','columnar'].includes(t.id))continue;for(const e of t.ex)for(const s of t.run(e[2]).steps)for(const raw of[].concat(s.w||[],s.say))for(const line of raw.split(/<br>|, (?!\d{3})|;| → |\. /)){
+ const L=plain(line);
+ const mod=L.match(/\(mod (\d+)\)|, mod (\d+) =/);const parts=L.replace(/\(mod \d+\)/g,'').split(/([=≡])/);for(let i=0;i+2<parts.length;i+=2){let a=parts[i].replace(/^.*[:?]/,''),b=parts[i+2];const r=/^(.*?) mod (\d+)\s*$/;let A,B;const ma=a.match(r),mb=b.match(r);A=ma?ev(ma[1]):ev(a);B=mb?ev(mb[1]):ev(b);if(A===null||B===null||/\^\(−/.test(a+b))continue;if(ma&&mb)B=((B%mb[2])+ +mb[2])%mb[2];if(ma)A=((A%ma[2])+ +ma[2])%ma[2];if(mb&&parts[i+1]==='='&&!ma)B=((B%mb[2])+ +mb[2])%mb[2],A=A%mb[2];n++;
+ if(parts[i+1]==='='){if(Math.abs(A-B)>Math.abs(B)*6e-3+0.006)bad.push(t.id+' | '+e[1]+' | '+L)}else{const M=mod&&(mod[1]||mod[2]);if(!M)continue;m++;if(Number.isSafeInteger(A)&&Number.isSafeInteger(B)&&((A-B)%M)!==0)bad.push(t.id+' | '+e[1]+' | '+L)}}}}
+// skip binary notation such as (10110)2 and huge powers, which this simple evaluator cannot read
+const real=[...new Set(bad)].filter(x=>!/\)2( |$)/.test(x)).filter(x=>!/\^\(\d\d+\) mod/.test(x));
+console.log('checked',n,'equations,',m,'congruences, suspicious:',real.length);if(real.length)console.log(real.slice(0,40).join('\n'));process.exitCode=real.length?1:0;
